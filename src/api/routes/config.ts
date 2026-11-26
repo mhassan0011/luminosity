@@ -1,10 +1,10 @@
 /**
  * Config web UI
  *
- * GET  /config      - Form (no API key; does not embed secrets)
+ * GET  /config      - Form (needs the API key or a UI session; does not embed secrets)
  * GET  /v1/config   - Field tree; server.apiKey is never returned
  * PUT  /v1/config   - Apply path edits and hot-reload in-memory config
- * GET  /v1/config/export  - Portable JSON snapshot of overrides (?secrets=true opt-in)
+ * GET  /v1/config/export  - Portable JSON snapshot of overrides (never includes secrets)
  * POST /v1/config/import  - Merge snapshot into config.yaml (dryRun:true = report only)
  */
 
@@ -314,7 +314,6 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     <h3 id="ioTitle"></h3>
     <p id="ioHint" class="hint"></p>
     <textarea id="ioText" rows="13" spellcheck="false"></textarea>
-    <label id="ioSecretsLbl" class="io-label"><input type="checkbox" id="ioSecrets"> Include secrets (API key, GitHub token) in plaintext</label>
     <pre id="ioReport" class="io-report" hidden></pre>
     <div class="dialog-actions">
       <button type="button" id="ioCopy" class="secondary" hidden>Copy</button>
@@ -910,14 +909,11 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     const ioTitle = document.getElementById('ioTitle');
     const ioHint = document.getElementById('ioHint');
     const ioTextEl = document.getElementById('ioText');
-    const ioSecretsLbl = document.getElementById('ioSecretsLbl');
-    const ioSecretsEl = document.getElementById('ioSecrets');
     const ioReport = document.getElementById('ioReport');
     const ioCopyBtn = document.getElementById('ioCopy');
     const ioValidateBtn = document.getElementById('ioValidate');
     const ioApplyBtn = document.getElementById('ioApply');
     const ioCloseBtn = document.getElementById('ioClose');
-    let ioMode = 'export';
 
     function ioShowReport(text, type) {
       ioReport.textContent = text;
@@ -926,15 +922,13 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     }
 
     function openIo(mode) {
-      ioMode = mode;
       const isExport = mode === 'export';
       ioTitle.textContent = isExport ? 'Export config' : 'Import config';
       ioHint.textContent = isExport
         ? 'Snapshot of every setting that differs from the defaults. Copy it somewhere safe, or paste it into another instance. '
-          + 'With secrets unchecked, tokens stay private but must be re-entered on the target.'
+          + 'Secrets such as the API key are never included and must be re-entered on the target.'
         : 'Paste an exported snapshot, then Validate to preview what would change. Apply merges it into your config '
           + '(existing local values are kept unless the snapshot sets them).';
-      ioSecretsLbl.style.display = isExport ? '' : 'none';
       ioCopyBtn.hidden = !isExport;
       ioValidateBtn.hidden = isExport;
       ioApplyBtn.hidden = isExport;
@@ -947,7 +941,7 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     exportBtn.addEventListener('click', async () => {
       openIo('export');
       try {
-        const res = await fetch('/v1/config/export?secrets=' + (ioSecretsEl.checked ? 'true' : 'false'));
+        const res = await fetch('/v1/config/export');
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Export failed');
         ioTextEl.value = JSON.stringify(data, null, 2);
@@ -957,18 +951,6 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     });
 
     importBtn.addEventListener('click', () => openIo('import'));
-
-    ioSecretsEl.addEventListener('change', async () => {
-      if (ioMode !== 'export') return;
-      try {
-        const res = await fetch('/v1/config/export?secrets=' + (ioSecretsEl.checked ? 'true' : 'false'));
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Export failed');
-        ioTextEl.value = JSON.stringify(data, null, 2);
-      } catch (err) {
-        ioShowReport(err.message || 'Export failed', 'err');
-      }
-    });
 
     ioCopyBtn.addEventListener('click', async () => {
       try {
@@ -1077,24 +1059,23 @@ export function createConfigRouter(
     });
   });
 
-  router.get("/v1/config/export", (req: Request, res: Response) => {
+  router.get("/v1/config/export", (_req: Request, res: Response) => {
     const status = checkConfigFile();
     if (status.error) {
       res.status(500).json({ error: status.error });
       return;
     }
-    const includeSecrets = req.query.secrets === "true";
     const defaults = loadDefaultsYaml();
     const user = loadConfigYaml();
     const snapshot = buildConfigSnapshot(
       defaults,
       user,
       VERSION,
-      includeSecrets,
+      false,
       SECRET_PATHS,
     );
     logger.info(
-      { overrides: Object.keys(snapshot.changes).length, includeSecrets },
+      { overrides: Object.keys(snapshot.changes).length },
       "Config exported",
     );
     res.json(snapshot);

@@ -7,13 +7,16 @@ import {
   hasValidBearer,
   hasValidUiSession,
   isCrossSiteWrite,
-  isLocalRequest,
+  isLoopbackAddress,
+  isLoopbackHostname,
+  hostnameOf,
   safeEqual,
   safeNextPath,
   uiSessionClearCookie,
   uiSessionCookie,
 } from "./access.js";
 
+/** UI paths that work before Proton login (auth is checked earlier). */
 function isOpenUiPath(path: string): boolean {
   return (
     path === "/health" ||
@@ -48,9 +51,10 @@ function wantsHtml(req: Request): boolean {
 }
 
 /**
- * API routes need the Bearer key. UI routes (/config, /auth, /logs, /health,
- * /metrics, restart, update) are open from this machine only, or to a browser
- * unlocked with the API key at /ui-login. See ./access.ts.
+ * Every route needs the API key: a Bearer header, or the UI session cookie
+ * that POST /ui-login sets after the key is entered. Only /ui-login and
+ * /ui-logout are open. There is no exemption for requests from this machine.
+ * See ./access.ts.
  */
 export function setupAuthMiddleware(apiKey: string): RequestHandler {
   return (req, res, next) => {
@@ -65,36 +69,38 @@ export function setupAuthMiddleware(apiKey: string): RequestHandler {
       return next();
     }
 
-    if (isOpenUiPath(req.path)) {
-      if (isLocalRequest(req) || hasValidUiSession(req, apiKey)) {
-        if (isCrossSiteWrite(req)) {
-          logger.warn(
-            { path: req.path, origin: req.headers.origin },
-            "Blocked cross-site request to the web UI",
-          );
-          return res.status(403).json({ error: "Cross-site request blocked" });
-        }
-        return next();
-      }
-      getMetrics()?.authFailuresTotal.inc();
-      if (wantsHtml(req)) {
-        return res.redirect(
-          302,
-          `${UI_LOGIN_PATH}?next=${encodeURIComponent(req.originalUrl)}`,
+    if (hasValidUiSession(req, apiKey)) {
+      if (isCrossSiteWrite(req)) {
+        logger.warn(
+          { path: req.path, origin: req.headers.origin },
+          "Blocked cross-site request to the web UI",
         );
+        return res.status(403).json({ error: "Cross-site request blocked" });
       }
-      return res.status(401).json({
-        error: `This page only opens from this machine. From another device, unlock it with the API key at ${UI_LOGIN_PATH}.`,
-      });
+      // DNS rebinding: a loopback connection must name this machine.
+      if (
+        isLoopbackAddress(req.socket?.remoteAddress) &&
+        !isLoopbackHostname(hostnameOf(req.headers.host))
+      ) {
+        logger.warn(
+          { host: req.headers.host },
+          "Blocked web UI request with a foreign Host header",
+        );
+        return res.status(403).json({ error: "Unexpected Host header" });
+      }
+      return next();
     }
 
     getMetrics()?.authFailuresTotal.inc();
-    // A browser hitting an unknown path (e.g. "/") deserves the UI, not
-    // a JSON auth error. /config chains to /ui-login for remote devices.
     if (wantsHtml(req)) {
-      return res.redirect(302, "/config");
+      return res.redirect(
+        302,
+        `${UI_LOGIN_PATH}?next=${encodeURIComponent(req.originalUrl)}`,
+      );
     }
-    return res.status(401).json({ error: "Invalid API key" });
+    return res.status(401).json({
+      error: `Invalid API key. In a browser, unlock the UI with the API key at ${UI_LOGIN_PATH}.`,
+    });
   };
 }
 
@@ -120,7 +126,7 @@ input, button { font: inherit; padding: 0.6rem 0.75rem; border-radius: 6px; }
 </style></head>
 <body><form method="post" action="${UI_LOGIN_PATH}">
 <h1>Unlock lumo-box</h1>
-<p>This page is only open from the machine running lumo-box. Enter the server API key to use it from this device.</p>
+<p>This page is locked. Enter the server API key (server.apiKey in config.yaml) to unlock it in this browser.</p>
 ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
 <input type="password" name="key" autocomplete="current-password" placeholder="API key" required autofocus>
 <input type="hidden" name="next" value="${escapeHtml(next)}">

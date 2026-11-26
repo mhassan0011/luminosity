@@ -15,6 +15,12 @@ import {
 } from "../../src/api/middleware.js";
 import { listen, closeServer } from "../helpers/listen.js";
 
+const authFetch = (url: string, init: RequestInit = {}) =>
+  fetch(url, {
+    ...init,
+    headers: { Authorization: "Bearer test-key", ...init.headers },
+  });
+
 describe("auth page", () => {
   let server: Server;
   let baseUrl: string;
@@ -31,8 +37,8 @@ describe("auth page", () => {
 
   afterAll(() => closeServer(server));
 
-  it("serves the login page without an API key", async () => {
-    const res = await fetch(`${baseUrl}/auth`);
+  it("serves the login page with the API key", async () => {
+    const res = await authFetch(`${baseUrl}/auth`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/html/);
     const html = await res.text();
@@ -61,6 +67,17 @@ describe("auth page", () => {
     expect(html).toContain("box-nav-host");
   });
 
+  it("refuses the login page without an API key", async () => {
+    const json = await fetch(`${baseUrl}/auth`);
+    expect(json.status).toBe(401);
+    const page = await fetch(`${baseUrl}/auth`, {
+      headers: { Accept: "text/html" },
+      redirect: "manual",
+    });
+    expect(page.status).toBe(302);
+    expect(page.headers.get("location")).toBe("/ui-login?next=%2Fauth");
+  });
+
   it("shows a re-login notice instead of the signed-in card when the session expired", async () => {
     const expired = express();
     expired.use(express.json());
@@ -86,8 +103,8 @@ describe("auth page", () => {
     }
   });
 
-  it("accepts logout without an API key", async () => {
-    const res = await fetch(`${baseUrl}/auth/logout`, { method: "POST" });
+  it("accepts logout with the API key", async () => {
+    const res = await authFetch(`${baseUrl}/auth/logout`, { method: "POST" });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
@@ -126,7 +143,7 @@ describe("auth page", () => {
   });
 
   it("rejects missing credentials", async () => {
-    const res = await fetch(`${baseUrl}/auth/login`, {
+    const res = await authFetch(`${baseUrl}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: "", password: "" }),

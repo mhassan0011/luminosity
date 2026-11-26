@@ -69,24 +69,48 @@ describe("web UI access", () => {
     await closeServer(server);
   });
 
-  it("opens UI pages from this machine without a key", async () => {
-    const res = await call(baseUrl, "/config");
+  it("refuses UI pages from this machine without a key", async () => {
+    expect((await call(baseUrl, "/config")).status).toBe(401);
+    expect((await call(baseUrl, "/v1/restart", { method: "POST" })).status).toBe(
+      401,
+    );
+    const page = await call(baseUrl, "/config", {
+      headers: { Accept: "text/html" },
+    });
+    expect(page.status).toBe(302);
+    expect(page.headers.location).toBe("/ui-login?next=%2Fconfig");
+  });
+
+  it("opens UI pages from this machine with the Bearer key", async () => {
+    const res = await call(baseUrl, "/config", {
+      headers: { Authorization: `Bearer ${KEY}` },
+    });
     expect(res.status).toBe(200);
     expect(res.body).toBe("config page");
   });
 
   it("accepts localhost names in the Host header", async () => {
     const port = new URL(baseUrl).port;
+    const cookie = `${UI_SESSION_COOKIE}=${uiSessionToken(KEY)}`;
     for (const host of [
       `localhost:${port}`,
       `127.0.0.1:${port}`,
       `app.localhost:${port}`,
     ]) {
       expect(
-        (await call(baseUrl, "/config", { headers: { Host: host } })).status,
+        (await call(baseUrl, "/config", { headers: { Host: host, Cookie: cookie } }))
+          .status,
         host,
       ).toBe(200);
     }
+  });
+
+  it("refuses a cookie session that arrives with a foreign Host on a loopback connection (DNS rebinding)", async () => {
+    const cookie = `${UI_SESSION_COOKIE}=${uiSessionToken(KEY)}`;
+    const res = await call(baseUrl, "/config", {
+      headers: { Host: "evil.example", Cookie: cookie },
+    });
+    expect(res.status).toBe(403);
   });
 
   it("blocks a foreign Host header (DNS rebinding) and sends browsers to the unlock page", async () => {
@@ -101,19 +125,11 @@ describe("web UI access", () => {
     expect(page.headers.location).toBe("/ui-login?next=%2Fconfig");
   });
 
-  it("opens UI pages for a foreign host with the Bearer key or the unlock cookie", async () => {
+  it("opens UI pages for a foreign host with the Bearer key, not a forged cookie", async () => {
     expect(
       (
         await call(baseUrl, "/config", {
           headers: { Host: "nas.lan", Authorization: `Bearer ${KEY}` },
-        })
-      ).status,
-    ).toBe(200);
-    const cookie = `${UI_SESSION_COOKIE}=${uiSessionToken(KEY)}`;
-    expect(
-      (
-        await call(baseUrl, "/config", {
-          headers: { Host: "nas.lan", Cookie: cookie },
         })
       ).status,
     ).toBe(200);
@@ -193,11 +209,12 @@ describe("web UI access", () => {
   });
 
   it("blocks cross-site writes from a browser even on this machine (CSRF)", async () => {
+    const cookie = `${UI_SESSION_COOKIE}=${uiSessionToken(KEY)}`;
     expect(
       (
         await call(baseUrl, "/v1/restart", {
           method: "POST",
-          headers: { Origin: "https://evil.example" },
+          headers: { Cookie: cookie, Origin: "https://evil.example" },
         })
       ).status,
     ).toBe(403);
@@ -205,7 +222,7 @@ describe("web UI access", () => {
       (
         await call(baseUrl, "/v1/restart", {
           method: "POST",
-          headers: { "Sec-Fetch-Site": "cross-site" },
+          headers: { Cookie: cookie, "Sec-Fetch-Site": "cross-site" },
         })
       ).status,
     ).toBe(403);
@@ -213,7 +230,7 @@ describe("web UI access", () => {
       (
         await call(baseUrl, "/v1/restart", {
           method: "POST",
-          headers: { Origin: "null" },
+          headers: { Cookie: cookie, Origin: "null" },
         })
       ).status,
     ).toBe(403);
@@ -223,6 +240,7 @@ describe("web UI access", () => {
         await call(baseUrl, "/v1/restart", {
           method: "POST",
           headers: {
+            Cookie: cookie,
             Origin: `http://127.0.0.1:${port}`,
             "Sec-Fetch-Site": "same-origin",
           },

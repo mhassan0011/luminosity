@@ -21,6 +21,13 @@ import { setDataDir } from "../../src/app/paths.js";
 import { listen, closeServer } from "../helpers/listen.js";
 import type { Application } from "../../src/app/index.js";
 
+const KEY = "test-key";
+const authFetch = (url: string, init: RequestInit = {}) =>
+  fetch(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${KEY}`, ...init.headers },
+  });
+
 describe("config page", () => {
   let server: Server;
   let baseUrl: string;
@@ -36,7 +43,7 @@ describe("config page", () => {
     } as unknown as Application;
     const app = express();
     app.use(express.json());
-    app.use(setupAuthMiddleware("test-key"));
+    app.use(setupAuthMiddleware(KEY));
     app.use(setupReadyMiddleware(() => false));
     app.use(
       createConfigRouter(mockApp, {
@@ -71,8 +78,8 @@ describe("config page", () => {
     saved = false;
   });
 
-  it("serves the form without an API key", async () => {
-    const res = await fetch(`${baseUrl}/config`);
+  it("serves the form with the API key", async () => {
+    const res = await authFetch(`${baseUrl}/config`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/html/);
     const html = await res.text();
@@ -98,7 +105,7 @@ describe("config page", () => {
   });
 
   it("never returns the API key", async () => {
-    const res = await fetch(`${baseUrl}/v1/config`);
+    const res = await authFetch(`${baseUrl}/v1/config`);
     expect(res.status).toBe(200);
     const body = await res.json();
     const dumped = JSON.stringify(body);
@@ -111,6 +118,12 @@ describe("config page", () => {
     expect(body.current.server.apiKey).toBeNull();
   });
 
+  it("export never includes the API key, even when ?secrets=true is sent", async () => {
+    const res = await authFetch(`${baseUrl}/v1/config/export?secrets=true`);
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(await res.json())).not.toContain("super-secret-key");
+  });
+
   it("refuses web edits of host-only settings (executables, paths)", async () => {
     for (const changes of [
       { "auth.vault.path": "/tmp/attacker-vault" },
@@ -119,7 +132,7 @@ describe("config page", () => {
       { "log.messageContent": true },
       { "server.host": "0.0.0.0" },
     ]) {
-      const res = await fetch(`${baseUrl}/v1/config`, {
+      const res = await authFetch(`${baseUrl}/v1/config`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ changes }),
@@ -130,7 +143,7 @@ describe("config page", () => {
     expect(yaml).not.toContain("attacker-vault");
     expect(yaml).not.toContain("/bin/sh");
 
-    const fields = (await (await fetch(`${baseUrl}/v1/config`)).json())
+    const fields = (await (await authFetch(`${baseUrl}/v1/config`)).json())
       .fields as Array<{ path: string; hostOnly?: boolean }>;
     expect(fields.find((f) => f.path === "auth.vault.path")?.hostOnly).toBe(
       true,
@@ -150,7 +163,7 @@ describe("config page", () => {
         "server.enableWebSearch": true,
       },
     };
-    const res = await fetch(`${baseUrl}/v1/config/import`, {
+    const res = await authFetch(`${baseUrl}/v1/config/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ snapshot }),
@@ -167,7 +180,7 @@ describe("config page", () => {
   });
 
   it("saves a toggle and keeps the existing API key", async () => {
-    const res = await fetch(`${baseUrl}/v1/config`, {
+    const res = await authFetch(`${baseUrl}/v1/config`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -194,7 +207,7 @@ describe("config page", () => {
       ].join("\n"),
     );
 
-    const res = await fetch(`${baseUrl}/v1/config`, {
+    const res = await authFetch(`${baseUrl}/v1/config`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ resetAll: true }),
