@@ -223,7 +223,7 @@ See [SECURITY.md](SECURITY.md) for how to report a problem and what the threat m
 
 ## Credits and licence
 
-luminosity is a fork of [banter240/lumo-box](https://github.com/banter240/lumo-box), which is itself a fork of [ZeroTricks/lumo-tamer](https://github.com/ZeroTricks/lumo-tamer). It includes code from [Proton WebClients](https://github.com/ProtonMail/WebClients); see [docs/upstream.md](docs/upstream.md).
+luminosity is a fork of [banter240/lumo-box](https://github.com/banter240/lumo-box), which is itself a fork of [ZeroTricks/lumo-tamer](https://github.com/ZeroTricks/lumo-tamer). It includes code from [Proton WebClients](https://github.com/ProtonMail/WebClients) (under `packages/` and `src/proton/`); see [docs/upstream.md](docs/upstream.md). That code is © Proton / ProtonLumo contributors, licensed under GPL-3.0 (the full text ships in each package's `LICENSE`).
 
 GPL-3.0, see [LICENSE](LICENSE). Upstream copyright notices are kept. Changes made in this fork are listed with dates in [CHANGES.md](CHANGES.md). The upstream history is in [CHANGELOG.md](CHANGELOG.md).
 
