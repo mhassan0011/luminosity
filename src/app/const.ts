@@ -16,8 +16,6 @@ export const APP = {
   NAME: "lumo-box",
   CONTAINER_NAME: "lumo-box",
   BROWSER_CONTAINER_NAME: "lumo-box-browser",
-  GITHUB_REPO: "banter240/lumo-box",
-  GHCR_REGISTRY: "ghcr.io",
 } as const;
 
 
