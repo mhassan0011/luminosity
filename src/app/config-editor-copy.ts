@@ -841,8 +841,8 @@ const COPY: Record<string, FieldCopy> = {
     hint: "Where the CLI injects its instructions into the user turn.",
   },
   "cli.instructions.forToolBounce": {
-    label: "CLI: bounce native calls to code blocks",
-    hint: "Told to the CLI model when it used a native tool instead of a code block.",
+    label: "CLI: dropped tool call notice",
+    hint: "Told to the CLI model when it tried a tool call; the CLI has no tools, so it is asked to answer in plain text.",
   },
 };
 

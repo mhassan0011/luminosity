@@ -329,7 +329,7 @@ export class AuthProvider implements IAuthProvider {
         }
 
         if (!this.tokens.keyPassword) {
-            return 'Conversation sync disabled: no keyPassword. Conversations will NOT sync to Proton. Re-run "lumo_box auth browser" to enable.';
+            return 'Conversation sync disabled: no keyPassword. Conversations will NOT sync to Proton. Sign in again at /auth with sync enabled to store the keys it needs.';
         }
 
         return null;

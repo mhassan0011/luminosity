@@ -517,8 +517,5 @@ cli:
     injectInto: "first"
 
     forToolBounce: |
-      You tried to execute an action using your built-in tool system, but these actions must be called by providing a code block. Use for example:
-      ```read
-      README.md
-      ```
-      Instead of calling a tool like this:
+      No tools are connected in this terminal chat, so your tool call was dropped.
+      Answer in plain text instead. The dropped call was:
