@@ -180,12 +180,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     blurb: "Log level and web search for local chats.",
   },
   {
-    id: "cliActions",
-    title: "Local Actions",
-    parent: "cli",
-    blurb: "bash/read/edit blocks the CLI may run locally.",
-  },
-  {
     id: "cliPrompts",
     title: "Instructions",
     parent: "cli",
@@ -239,12 +233,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     title: "Token Estimation",
     parent: "expert",
     blurb: "Compaction token estimate factor for OpenCode sessions.",
-  },
-  {
-    id: "expertExecutors",
-    title: "CLI Executors",
-    parent: "expert",
-    blurb: "Language-to-command map for CLI code blocks.",
   },
   {
     id: "expertMisc",
@@ -843,26 +831,6 @@ const COPY: Record<string, FieldCopy> = {
     label: "CLI native image tools",
     hint: "Native image generation/editing in the CLI. Same as the server toggle.",
   },
-  "cli.localActions.enabled": {
-    label: "Run local code blocks",
-    hint: "Let the CLI run bash/read/edit/create blocks on this machine. Confirmations still apply.",
-    more: "Interactive lumo_box CLI only, not the API server or web app — those use connectors. When on, fenced bash/python/read/edit/create in the model output can run on this machine. You still get a confirm prompt except for ```read if fileReads is on.",
-  },
-  "cli.localActions.fileReads.enabled": {
-    label: "Allow ```read without confirm",
-    hint: "Allow ```read blocks without a confirmation prompt.",
-    more: "```read returns file contents without asking. Shell tools (cat) can still read if local actions are on and you confirm the command.",
-  },
-  "cli.localActions.fileReads.maxFileSize": {
-    label: "Max ```read size",
-    hint: "Reject ```read above this size.",
-    examples: sample("360kb"),
-  },
-  "cli.instructions.forLocalActions": {
-    label: "CLI local-action protocol",
-    hint: "Told to the CLI model when local bash/read/edit blocks are enabled.",
-    more: "Explains ```read / ```edit / ```create / ```bash to the CLI model. The {{executors}} list is filled in from the executor map below.",
-  },
   "cli.instructions.injectInto": {
     label: "CLI: where to inject instructions",
     hint: "Where the CLI injects its instructions into the user turn.",
@@ -880,13 +848,6 @@ const SUFFIX_ALIAS: Array<[string, string]> = [
 ];
 
 const PREFIX_COPY: Array<[string, FieldCopy]> = [
-  [
-    "cli.localActions.executors.",
-    {
-      hint: "Command used for that language tag. Space-separated; the code is appended as the last argument.",
-      more: "Space-separated binary and flags only, not a shell line. The model output is passed as one extra argument. Restrict this if you do not want Python/Node available.",
-    },
-  ],
   [
     "server.customTools.modules.",
     {
@@ -1151,14 +1112,6 @@ export const FIELD_DEPENDENCIES: Record<string, FieldDependency> = {
     parent: "server.pacing.enabled",
     showValues: [true],
   },
-  "cli.localActions.fileReads.enabled": {
-    parent: "cli.localActions.enabled",
-    showValues: [true],
-  },
-  "cli.localActions.fileReads.maxFileSize": {
-    parent: "cli.localActions.fileReads.enabled",
-    showValues: [true],
-  },
 };
 
 const DEFAULT_HINT = "See config.defaults.yaml and docs/config.md.";
@@ -1212,14 +1165,6 @@ export function fieldCopy(path: string): FieldCopy {
       out.choices = LOG_LEVELS;
     else if (path === "log.target" || path.endsWith(".log.target"))
       out.choices = LOG_TARGETS;
-  }
-
-  if (path.startsWith("cli.localActions.executors.")) {
-    const lang = path.split(".").pop() ?? "bash";
-    if (!out.label) out.label = `CLI executor (${lang})`;
-    if (!out.examples?.length) {
-      out.examples = sample(lang === "python" ? "python -c" : `${lang} -c`);
-    }
   }
 
   if (!out.hint) out.hint = DEFAULT_HINT;
@@ -1300,8 +1245,6 @@ export function fieldCategory(path: string): string {
     return "expertCompaction";
 
   if (path.startsWith("cli.instructions.")) return "cliPrompts";
-  if (path.startsWith("cli.localActions.executors.")) return "expertExecutors";
-  if (path.startsWith("cli.localActions.")) return "cliActions";
   if (path.startsWith("cli.")) return "cliGeneral";
 
   if (path.includes(".instructions.")) return "promptsGeneral";

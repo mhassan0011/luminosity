@@ -59,9 +59,7 @@ describe('walkConfigFields', () => {
     expect(fields.find((f) => f.path === 'server.enableWebSearch')?.category).toBe('toolsGeneral');
     expect(fields.find((f) => f.path === 'server.instructions.forTools')?.category).toBe('promptsGeneral');
     expect(fields.find((f) => f.path === 'server.instructions.template')?.category).toBe('expertTemplates');
-    expect(fieldCategory('cli.instructions.forLocalActions')).toBe('cliPrompts');
     expect(fieldCategory('cli.instructions.template')).toBe('expertTemplates');
-    expect(fieldCategory('cli.localActions.executors.python')).toBe('expertExecutors');
     expect(fieldCategory('server.promptTokenEstimationFactor')).toBe('expertCompaction');
   });
 

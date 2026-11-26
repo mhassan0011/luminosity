@@ -150,7 +150,6 @@ const injectIntoSchema = z.enum(ENUMS.INJECT_INTO);
 const cliInstructionsConfigSchema = z.object({
   injectInto: injectIntoSchema,
   template: z.string(),
-  forLocalActions: z.string(),
   forToolBounce: z.string(),
 });
 const serverInstructionsConfigSchema = z.object({
@@ -165,16 +164,6 @@ const serverInstructionsConfigSchema = z.object({
   forToolNamed: z.string(),
   forToolsCompact: z.string(),
   replacePatterns: z.array(replacePatternSchema),
-});
-
-// CLI local actions config
-const localActionsConfigSchema = z.object({
-  enabled: z.boolean(),
-  fileReads: z.object({
-    enabled: z.boolean(),
-    maxFileSize: byteSizeSchema,
-  }),
-  executors: z.record(z.string(), z.array(z.string())),
 });
 
 export const authMethodSchema = z.enum(ENUMS.AUTH_METHODS);
@@ -335,7 +324,6 @@ const serverMergedConfigSchema = z
 
 const cliMergedConfigSchema = z.object({
   ...sharedMergedFields,
-  localActions: localActionsConfigSchema,
   instructions: cliInstructionsConfigSchema,
 });
 
@@ -549,11 +537,6 @@ export function getCliConfig(): CliMergedConfig {
   if (configMode !== "cli" || !config)
     throw new Error("CLI configuration required. Run in CLI mode.");
   return config as CliMergedConfig;
-}
-
-export function getLocalActionsConfig() {
-  const cfg = getCliConfig();
-  return cfg.localActions;
 }
 
 export function getCliInstructionsConfig() {

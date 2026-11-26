@@ -38,7 +38,6 @@ const MULTILINE_KEYS = new Set([
   "forToolsCompact",
   "forToolBounce",
   "forAnnounceBounce",
-  "forLocalActions",
   "fallback",
   "forJsonFormat",
   "forToolRequired",

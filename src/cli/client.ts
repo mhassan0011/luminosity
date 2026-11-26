@@ -8,10 +8,7 @@
  *        Interactive mode: no argv
  */
 
-import {
-  getCliInstructionsConfig,
-  getLocalActionsConfig,
-} from "../app/config.js";
+import { getCliInstructionsConfig } from "../app/config.js";
 import logger from "../app/logger.js";
 import { contentForLog } from "../app/log-content.js";
 import { BUSY_INDICATOR, clearBusyIndicator, print } from "../app/terminal.js";
@@ -19,22 +16,12 @@ import type { Application } from "../app/index.js";
 import { randomUUID } from "crypto";
 import * as readline from "readline";
 import type { AssistantMessageData } from "../lumo-client/index.js";
-import {
-  blockHandlers,
-  executeBlocks,
-  formatResultsMessage,
-} from "./local-actions/block-handlers.js";
-import {
-  CodeBlockDetector,
-  type CodeBlock,
-} from "./local-actions/code-block-detector.js";
 import { buildCliInstructions } from "./instructions.js";
 import { createLinePrompt } from "./prompt.js";
 
 interface LumoResponse {
   /** Assistant message data ready for persistence */
   message: AssistantMessageData;
-  blocks: CodeBlock[];
   title?: string;
 }
 
@@ -58,19 +45,11 @@ export class CLIClient {
   }
 
   /**
-   * Send current conversation to Lumo and get response with detected code blocks.
-   * Handles streaming, detection, and display.
+   * Send current conversation to Lumo and get the streamed response.
    */
   private async sendToLumo(
     options: { requestTitle?: boolean } = {},
   ): Promise<LumoResponse> {
-    const localActionsConfig = getLocalActionsConfig();
-    const detector = localActionsConfig.enabled
-      ? new CodeBlockDetector((lang) =>
-          blockHandlers.some((h) => h.matches({ language: lang, content: "" })),
-        )
-      : null;
-    const blocks: CodeBlock[] = [];
     let chunkCount = 0;
 
     print("Lumo: " + BUSY_INDICATOR, false);
@@ -82,13 +61,7 @@ export class CLIClient {
       turns,
       (chunk) => {
         if (chunkCount === 0) clearBusyIndicator();
-        if (detector) {
-          const { text, blocks: newBlocks } = detector.processChunk(chunk);
-          print(text, false);
-          blocks.push(...newBlocks);
-        } else {
-          print(chunk, false);
-        }
+        print(chunk, false);
         chunkCount++;
       },
       {
@@ -99,15 +72,7 @@ export class CLIClient {
       },
     );
 
-    // Finalize detection
-    if (detector) {
-      const final = detector.finalize();
-      if (chunkCount === 0) clearBusyIndicator();
-      print(final.text, false);
-      blocks.push(...final.blocks);
-    } else {
-      if (chunkCount === 0) clearBusyIndicator();
-    }
+    if (chunkCount === 0) clearBusyIndicator();
     print("\n");
 
     // Handle title (already processed by LumoClient)
@@ -117,7 +82,6 @@ export class CLIClient {
 
     return {
       message: result.message,
-      blocks,
       title: result.title,
     };
   }
@@ -176,7 +140,7 @@ export class CLIClient {
     let goOn = true;
 
     while (goOn) {
-      goOn = await this.handleUserInput(prompt, rl);
+      goOn = await this.handleUserInput(prompt);
     }
 
     rl.close();
@@ -184,10 +148,7 @@ export class CLIClient {
     print("Goodbye!");
   }
 
-  private async handleUserInput(
-    prompt: () => Promise<string | null>,
-    rl: readline.Interface,
-  ) {
+  private async handleUserInput(prompt: () => Promise<string | null>) {
     const input = await prompt();
 
     if (input === null) {
@@ -213,23 +174,6 @@ export class CLIClient {
         this.conversationId,
         lumoResponse.message,
       );
-
-      // Execute blocks until none remain (or user skips all)
-      while (lumoResponse.blocks.length > 0) {
-        const results = await executeBlocks(rl, lumoResponse.blocks);
-        if (results.length === 0) break; // user skipped all
-
-        // Send batch results back to Lumo
-        print("─── Sending results to Lumo ───\n");
-        const batchMessage = formatResultsMessage(results);
-        this.store.appendUserMessage(this.conversationId, batchMessage);
-
-        lumoResponse = await this.sendToLumo();
-        this.store.appendAssistantResponse(
-          this.conversationId,
-          lumoResponse.message,
-        );
-      }
     } catch (error) {
       clearBusyIndicator();
       print("");
