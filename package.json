@@ -1,7 +1,7 @@
 {
-  "name": "lumo-box",
+  "name": "luminosity",
   "version": "1.0.0",
-  "description": "Use Proton's Lumo AI through OpenAI-compatible API and CLI",
+  "description": "Unofficial local OpenAI-compatible server for Proton Lumo (hardened fork of lumo-box)",
   "main": "dist/src/box.js",
   "type": "module",
   "workspaces": [

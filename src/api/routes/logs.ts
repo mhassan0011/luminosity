@@ -218,7 +218,7 @@ export function createLogsRouter() {
 
     res.send(
       htmlPage({
-        title: "Live Logs — lumo-box",
+        title: "Live Logs — luminosity",
         body,
         page: "logs",
         wide: true,

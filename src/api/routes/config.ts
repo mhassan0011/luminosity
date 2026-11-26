@@ -1022,7 +1022,7 @@ function renderConfigPage(isAuthenticated: boolean, localUi: boolean): string {
     }
   </script>`;
   return htmlPage({
-    title: "Settings · lumo-box",
+    title: "Settings · luminosity",
     body,
     wide: true,
     extraCss,

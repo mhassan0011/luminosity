@@ -348,7 +348,7 @@ function renderAuthPage(state: {
     })();
   </script>`;
   return htmlPage({
-    title: "Sign in · lumo-box",
+    title: "Sign in · luminosity",
     body: inner,
     extraCss,
     page: "auth",

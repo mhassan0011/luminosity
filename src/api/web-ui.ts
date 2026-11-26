@@ -213,7 +213,7 @@ export function htmlPage(options: {
       <a class="brand-home" href="/auth">
         <div class="mark">L</div>
         <div>
-          <h1>lumo-box</h1>
+          <h1>luminosity</h1>
           <p>Unofficial Proton Lumo proxy${verTag}${buildTag}</p>
         </div>
       </a>
