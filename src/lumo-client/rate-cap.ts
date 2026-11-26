@@ -5,7 +5,7 @@
  * it with a RateCapError. Timestamps of the last 24 h persist in the data
  * dir, so a restart does not reset the day.
  */
-import { chmodSync } from "fs";
+import { chmodSync, existsSync } from "fs";
 import { getRateCapConfig } from "../app/config.js";
 import { readJsonFile, writeJsonFileAtomic } from "../app/json-file.js";
 import { logger } from "../app/logger.js";
@@ -61,10 +61,10 @@ function load(now: number): CapState {
     const keep = (a: unknown[]) =>
       a.filter((t): t is number => typeof t === "number" && now - t < DAY);
     state = { calls: keep(raw.calls), images: keep(raw.images) };
-  } else {
+  } else if (existsSync(filePath())) {
     logger.warn(
       { path: filePath() },
-      "Rate cap file missing or unreadable; starting with empty counts",
+      "Rate cap file unreadable; starting with empty counts",
     );
   }
   return state;
@@ -136,7 +136,12 @@ async function acquire(image: boolean): Promise<void> {
       minute.length >= cfg.perMinute
         ? minute[minute.length - cfg.perMinute] + MINUTE - now
         : 0;
-    const waitMs = Math.max(gapWait, minuteWait, 0);
+    // Bounded so a clock set backwards cannot stall calls for hours.
+    const waitMs = Math.max(
+      Math.min(gapWait, cfg.minGapMs),
+      Math.min(minuteWait, MINUTE),
+      0,
+    );
     if (waitMs === 0 || underTest()) {
       s.calls.push(now);
       if (image) s.images.push(now);
