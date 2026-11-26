@@ -79,12 +79,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     blurb: "Prometheus /metrics endpoint and runtime counters.",
   },
   {
-    id: "connectors",
-    title: "Connectors",
-    blurb:
-      "Tool backends (filesystem, bash, browser) for the web app AND the CLI. Off by default.",
-  },
-  {
     id: "pacing",
     title: "Pacing",
     parent: "server",
@@ -451,61 +445,6 @@ const COPY: Record<string, FieldCopy> = {
     label: "Proton project name",
     hint: "Proton project/space name for synced chats.",
     examples: sample(APP.NAME),
-  },
-  "connectors.filesystem.enabled": {
-    label: "Filesystem connector",
-    hint: "Let the web app read and edit files in configured directories.",
-    more: "Off by default. Tools fs_read, fs_search, fs_write, fs_edit execute on this server. Reads follow the read policy, writes the write policy.",
-  },
-  "connectors.filesystem.roots": {
-    label: "Allowed directories",
-    hint: "Directories Lumo may touch. Change only in config.yaml on the host.",
-    more: "Empty means the connector refuses everything. Paths on this machine — editable only in config.yaml, like the upstream URL.",
-  },
-  "connectors.filesystem.read": {
-    label: "Read policy",
-    hint: "auto runs fs_read and fs_search without asking.",
-    choices: ["auto", "ask", "deny"],
-  },
-  "connectors.filesystem.write": {
-    label: "Write policy",
-    hint: "auto runs fs_write and fs_edit without asking. Deny is enforced on the server.",
-    more: "Defaults to deny: writing files on the host should always be an explicit decision.",
-    choices: ["auto", "ask", "deny"],
-  },
-  "connectors.bash.enabled": {
-    label: "Bash connector",
-    hint: "Let the web app run shell commands on this server.",
-    more: "Off by default. Every bash__run call follows the bash policy.",
-  },
-  "connectors.bash.policy": {
-    label: "Bash policy",
-    hint: "auto runs bash__run without asking, ask shows an approval card.",
-    more: "Executes arbitrary shell commands — keep ask or deny unless you have a reason.",
-    choices: ["auto", "ask", "deny"],
-  },
-  "connectors.bash.executors": {
-    label: "Executors",
-    hint: "Language tag -> command list, code appended as last argument. Change only in config.yaml on the host.",
-    more: "These executables run on this machine, so the mapping is host-only like the filesystem roots.",
-  },
-  "connectors.bash.timeoutSec": {
-    label: "Bash timeout (seconds)",
-    hint: "Kill a run after this many seconds.",
-  },
-  "connectors.browser.enabled": {
-    label: "Browser connector",
-    hint: "Let the web app fetch pages server-side (no CORS limits).",
-    more: "Off by default. browser__fetch runs on this server and returns page text into chat.",
-  },
-  "connectors.browser.policy": {
-    label: "Fetch policy",
-    hint: "auto fetches without asking, ask shows an approval card first.",
-    choices: ["auto", "ask", "deny"],
-  },
-  "connectors.approvals.timeoutSec": {
-    label: "Approval timeout (seconds)",
-    hint: "How long an ask approval waits for an answer before it is denied.",
   },
   "server.host": {
     label: "Listen address",
@@ -1071,36 +1010,6 @@ export const FIELD_DEPENDENCIES: Record<string, FieldDependency> = {
     showValues: [true],
   },
 
-  "connectors.filesystem.roots": {
-    parent: "connectors.filesystem.enabled",
-    showValues: [true],
-  },
-  "connectors.filesystem.read": {
-    parent: "connectors.filesystem.enabled",
-    showValues: [true],
-  },
-  "connectors.filesystem.write": {
-    parent: "connectors.filesystem.enabled",
-    showValues: [true],
-  },
-
-  "connectors.bash.policy": {
-    parent: "connectors.bash.enabled",
-    showValues: [true],
-  },
-  "connectors.bash.executors": {
-    parent: "connectors.bash.enabled",
-    showValues: [true],
-  },
-  "connectors.bash.timeoutSec": {
-    parent: "connectors.bash.enabled",
-    showValues: [true],
-  },
-
-  "connectors.browser.policy": {
-    parent: "connectors.browser.enabled",
-    showValues: [true],
-  },
   "server.compaction.keepRecentTurns": {
     parent: "server.compaction.enabled",
     showValues: [true],
@@ -1360,7 +1269,6 @@ export function fieldCategory(path: string): string {
   if (path === "server.enableWebSearch" || path === "server.enableImageTools")
     return "toolsGeneral";
   if (path.startsWith("server.metrics.")) return "metrics";
-  if (path.startsWith("connectors.")) return "connectors";
   if (path.startsWith("server.compaction.")) return "compaction";
   if (path.startsWith("server.reasoning.")) return "reasoning";
   if (

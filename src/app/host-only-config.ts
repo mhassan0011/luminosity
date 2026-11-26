@@ -23,8 +23,6 @@ export const HOST_ONLY_PATHS: ReadonlySet<string> = new Set([
   "cli.log.filePath",
   "conversations.databasePath",
   "server.host",
-  "connectors.filesystem.roots",
-  "connectors.bash.executors",
 ]);
 
 export function isHostOnlyPath(path: string): boolean {

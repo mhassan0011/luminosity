@@ -209,35 +209,6 @@ const authConfigSchema = z.object({
   }),
 });
 
-export const toolPolicySchema = z.enum(["auto", "ask", "deny"]);
-export type ToolPolicy = z.infer<typeof toolPolicySchema>;
-
-/** Connector backends shared by the web app bridge AND the CLI tool loop:
- * one security surface (roots, policies, approvals) for every host that
- * executes tools on this machine. */
-export const connectorsConfigSchema = z.object({
-  filesystem: z.object({
-    enabled: z.boolean(),
-    roots: z.array(z.string()),
-    read: toolPolicySchema,
-    write: toolPolicySchema,
-  }),
-  bash: z.object({
-    enabled: z.boolean(),
-    policy: toolPolicySchema,
-    executors: z.record(z.string(), z.array(z.string())),
-    timeoutSec: z.number().int().positive(),
-  }),
-  browser: z.object({
-    enabled: z.boolean(),
-    policy: toolPolicySchema,
-  }),
-  approvals: z.object({
-    timeoutSec: z.number().int().positive(),
-  }),
-});
-export type ConnectorsConfig = z.infer<typeof connectorsConfigSchema>;
-
 // Outgoing-request pacing: minimum interval + human-like jitter so agent
 // tool loops don't hammer Proton back-to-back. Shared between server and CLI.
 const pacingConfigSchema = z
@@ -322,7 +293,6 @@ const sharedMergedFields = {
   conversations: conversationsConfigSchema,
   pacing: pacingConfigSchema,
   compaction: compactionConfigSchema,
-  connectors: connectorsConfigSchema,
   enableWebSearch: z.boolean(),
   enableImageTools: z.boolean(),
 };
@@ -572,12 +542,6 @@ export function getMetricsConfig() {
 export function getReasoningConfig() {
   const cfg = getServerConfig();
   return cfg.reasoning;
-}
-
-/** The one connector config: top-level `connectors:` (shared by server and
- * CLI). */
-export function getConnectorsConfig(): ConnectorsConfig {
-  return getConfig().connectors;
 }
 
 // CLI-specific getters
