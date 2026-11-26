@@ -50,6 +50,7 @@ import {
 import {
   sendInvalidRequest,
   sendServerError,
+  sendRateCapError,
   isAuthError,
   sendAuthRequired,
 } from "../../error-handler.js";
@@ -212,6 +213,7 @@ export function createChatCompletionsRouter(
         prepared.prepared.clientTools,
       );
     } catch (error) {
+      if (sendRateCapError(res, error)) return;
       logger.error("Error processing chat completion:");
       logger.error(error);
       if (isAuthError(error)) return sendAuthRequired(req, res);
@@ -327,6 +329,7 @@ async function handleChatRequest(
     }
     usage = toOpenAIChatUsage(result.usage);
   } catch (error) {
+    if (sendRateCapError(res, error)) return;
     logger.error({ error }, "Chat completion error");
     if (emitter) {
       emitter.emitError(error as Error);

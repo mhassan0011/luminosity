@@ -32,12 +32,13 @@ const SHARED_KEYS = [
   "log",
   "conversations",
   "pacing",
+  "rateCap",
   "compaction",
 ] as const;
 
 // Sections whose defaults live under `server:` in the YAML but validate at the
 // shared level (CLI inherits them). Lift in BOTH merge stages.
-const LIFTED_SECTIONS = ["pacing", "compaction"] as const;
+const LIFTED_SECTIONS = ["pacing", "rateCap", "compaction"] as const;
 
 const liftServerSections = (merged: Record<string, unknown>): void => {
   const serverSection = merged.server as Record<string, unknown> | undefined;
@@ -269,6 +270,19 @@ const pacingConfigSchema = z
     path: ["processingPause.maxMs"],
   });
 
+// Hard cap on calls to Lumo (host-only, on by default). Shared between server
+// and CLI. See src/lumo-client/rate-cap.ts.
+const rateCapConfigSchema = z.object({
+  enabled: z.boolean(),
+  minGapMs: z.number().int().min(0),
+  perMinute: z.number().int().min(1),
+  perHour: z.number().int().min(1),
+  perDay: z.number().int().min(1),
+  imagesPerDay: z.number().int().min(0),
+  maxImagesPerRequest: z.number().int().min(1),
+  maxQueued: z.number().int().min(0),
+});
+
 // Turn compaction, shared between server and CLI.
 const compactionConfigSchema = z.object({
   enabled: z.boolean(),
@@ -281,6 +295,7 @@ const sharedMergedFields = {
   log: logConfigSchema,
   conversations: conversationsConfigSchema,
   pacing: pacingConfigSchema,
+  rateCap: rateCapConfigSchema,
   compaction: compactionConfigSchema,
   enableWebSearch: z.boolean(),
   enableImageTools: z.boolean(),
@@ -491,8 +506,10 @@ export const getConversationsConfig = () => getConfig().conversations;
 export const getEnableWebSearch = () => getConfig().enableWebSearch;
 export const getEnableImageTools = () => getConfig().enableImageTools;
 export type PacingConfig = z.infer<typeof pacingConfigSchema>;
+export type RateCapConfig = z.infer<typeof rateCapConfigSchema>;
 export type CompactionConfig = z.infer<typeof compactionConfigSchema>;
 export const getPacingConfig = (): PacingConfig => getConfig().pacing;
+export const getRateCapConfig = (): RateCapConfig => getConfig().rateCap;
 export const getCompactionConfig = (): CompactionConfig =>
   getConfig().compaction;
 

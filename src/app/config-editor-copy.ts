@@ -524,6 +524,11 @@ const COPY: Record<string, FieldCopy> = {
     hint: "Prefix for every metric name.",
     examples: sample("lumo_"),
   },
+  "server.rateCap.enabled": {
+    label: "Hard rate cap",
+    hint: "Limits calls to Lumo to a human-like volume. Read-only here: change it in config.yaml on the host.",
+    more: "Counts every call to Lumo (continuations, retries, titles). See server.rateCap in config.defaults.yaml.",
+  },
   "server.pacing.enabled": {
     label: "Human-like pacing",
     hint: "Space out requests to Proton with a minimum interval plus random jitter, so agent tool loops don't fire back-to-back.",
@@ -1231,7 +1236,8 @@ export function fieldCategory(path: string): string {
     return "sync";
   if (path.startsWith("conversations.")) return "chatStorage";
   if (path.startsWith("auth.autoRefresh.")) return "refresh";
-  if (path.startsWith("server.pacing.")) return "pacing";
+  if (path.startsWith("server.pacing.") || path.startsWith("server.rateCap."))
+    return "pacing";
 
   // Expert internals — things a normal user should never need to touch.
   if (path.startsWith("auth.vault.")) return "expertVault";

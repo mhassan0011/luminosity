@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type { Response } from "express";
-import { getCustomToolsConfig } from "../../app/config.js";
+import { getCustomToolsConfig, getRateCapConfig } from "../../app/config.js";
+import { RateCapError } from "../../lumo-client/rate-cap.js";
 import type { FunctionTool } from "../../proton/chat-completions-body.js";
 import { generateCallId } from "../tools/call-id.js";
 import { shouldRequestTitle } from "../request-prep.js";
@@ -97,6 +98,24 @@ export function buildRequestContext(
   };
 }
 
+/** deps.queue.add, but refuses at once (RateCapError, 429) when too many
+ * requests already wait (rateCap.maxQueued). */
+export function addToQueue<T>(
+  deps: EndpointDependencies,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const cap = getRateCapConfig();
+  if (cap.enabled && deps.queue.getSize() >= cap.maxQueued) {
+    return Promise.reject(
+      new RateCapError(
+        `Lumo rate cap reached: ${cap.maxQueued} requests already waiting (rateCap.maxQueued). Try again in a minute.`,
+        60,
+      ),
+    );
+  }
+  return deps.queue.add(fn);
+}
+
 // ── Persistence helpers ────────────────────────────────────────────
 
 /** Run the queued completion and persist title + assistant turn.
@@ -120,7 +139,7 @@ export async function runCompletionAndPersist(
     clientTools?: FunctionTool[];
   },
 ): Promise<ChatResult> {
-  const result = await deps.queue.add(async () =>
+  const result = await addToQueue(deps, async () =>
     deps.lumoClient!.chatWithHistory(turns, processor.onChunk, {
       requestTitle: ctx.requestTitle,
       instructions: options.instructions,

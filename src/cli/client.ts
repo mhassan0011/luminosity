@@ -16,6 +16,7 @@ import type { Application } from "../app/index.js";
 import { randomUUID } from "crypto";
 import * as readline from "readline";
 import type { AssistantMessageData } from "../lumo-client/index.js";
+import { RateCapError } from "../lumo-client/rate-cap.js";
 import { buildCliInstructions } from "./instructions.js";
 import { createLinePrompt } from "./prompt.js";
 
@@ -119,8 +120,11 @@ export class CLIClient {
     } catch (error) {
       clearBusyIndicator();
       print("");
-      logger.error({ error }, "Request failed");
-      this.handleError(error);
+      if (error instanceof RateCapError) print(error.message);
+      else {
+        logger.error({ error }, "Request failed");
+        this.handleError(error);
+      }
       process.exit(1);
     }
   }
@@ -177,8 +181,11 @@ export class CLIClient {
     } catch (error) {
       clearBusyIndicator();
       print("");
-      logger.error({ error }, "Request failed");
-      this.handleError(error);
+      if (error instanceof RateCapError) print(error.message);
+      else {
+        logger.error({ error }, "Request failed");
+        this.handleError(error);
+      }
     }
     return true;
   }

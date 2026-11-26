@@ -6,6 +6,7 @@ import { parseDocument } from "yaml";
 import {
   getServerConfig,
   getMetricsConfig,
+  getRateCapConfig,
   authConfig,
   reloadConfig,
   parseServerUserConfig,
@@ -177,6 +178,16 @@ export class APIServer {
               ? `  listen:   ${host} (reachable from other devices; web UI needs the API key there)`
               : `  listen:   ${host} (this machine only)`,
           );
+          const cap = getRateCapConfig();
+          if (cap.enabled) {
+            logger.info(
+              `  rate cap: ${cap.perMinute}/min, ${cap.perHour}/h, ${cap.perDay}/day, ${cap.imagesPerDay} images/day, min gap ${cap.minGapMs} ms (host-only)`,
+            );
+          } else {
+            logger.warn(
+              "rate cap disabled — Lumo may treat this as automated use",
+            );
+          }
           if (!this.app.isAuthenticated()) {
             logger.warn("Not logged in yet. Open /auth and sign in to Proton.");
           }

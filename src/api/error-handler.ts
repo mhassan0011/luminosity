@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, Request as ExpressRequest, Response } from 'express';
 import { logger } from '../app/logger.js';
+import { RateCapError } from '../lumo-client/rate-cap.js';
 
 // ============================================
 // OpenAI-compatible error response helpers
@@ -77,6 +78,25 @@ export function sendAuthRequired(
       code: 'auth_required',
     },
   });
+}
+
+/**
+ * Rate cap refusal as 429 + Retry-After. Returns false for any other error and
+ * once the response has started (SSE): the caller's existing stream error path
+ * then carries the message.
+ */
+export function sendRateCapError(res: Response, err: unknown): boolean {
+  if (!(err instanceof RateCapError)) return false;
+  logger.warn({ retryAfterSec: err.retryAfterSec }, err.message);
+  if (res.headersSent) return false;
+  res
+    .status(429)
+    .set('Retry-After', String(err.retryAfterSec))
+    .type('application/json')
+    .send(JSON.stringify({
+      error: { message: err.message, type: 'rate_limit_error', param: null, code: 'rate_cap' },
+    }));
+  return true;
 }
 
 export function isAuthError(err: unknown): boolean {

@@ -23,6 +23,17 @@ export const HOST_ONLY_PATHS: ReadonlySet<string> = new Set([
   "cli.log.filePath",
   "conversations.databasePath",
   "server.host",
+  // Hard cap on calls to Lumo: must not be liftable from the API or web UI.
+  ...[
+    "enabled",
+    "minGapMs",
+    "perMinute",
+    "perHour",
+    "perDay",
+    "imagesPerDay",
+    "maxImagesPerRequest",
+    "maxQueued",
+  ].flatMap((k) => [`server.rateCap.${k}`, `rateCap.${k}`, `cli.rateCap.${k}`]),
 ]);
 
 export function isHostOnlyPath(path: string): boolean {

@@ -6,7 +6,9 @@
  */
 
 import { Router, type Request, type Response } from "express";
-import { getEnableImageTools } from "../../app/config.js";
+import { getEnableImageTools, getRateCapConfig } from "../../app/config.js";
+import { RateCapError } from "../../lumo-client/rate-cap.js";
+import { sendRateCapError } from "../error-handler.js";
 import { getMetrics } from "../../app/metrics.js";
 import { logger } from "../../app/logger.js";
 import type { EndpointDependencies } from "../types.js";
@@ -17,7 +19,7 @@ import {
   parseImageUrl,
   lumoImageMarker,
 } from "../../proton/image-encryption.js";
-import { nowEpoch } from "./shared.js";
+import { addToQueue, nowEpoch } from "./shared.js";
 
 interface GenerationsRequestBody {
   prompt?: string;
@@ -50,13 +52,13 @@ async function runImageTool(
   deps: EndpointDependencies,
   turn: Turn,
   toolSet: "generate" | "edit",
-): Promise<{ images: string[] } | { error: string }> {
+): Promise<{ images: string[] } | { error: string } | { capped: RateCapError }> {
   if (!deps.lumoClient) return { error: "Lumo client unavailable" };
   try {
     // The persisted reply keeps only markers; the bytes arrive as
     // generated-image markdown in onChunk.
     let streamed = "";
-    const result = await deps.queue.add(() =>
+    const result = await addToQueue(deps, () =>
       deps.lumoClient!.chatWithHistory(
         [turn],
         (chunk) => {
@@ -79,6 +81,7 @@ async function runImageTool(
     });
     return { images: images.map((im) => im.data) };
   } catch (error) {
+    if (error instanceof RateCapError) return { capped: error };
     const message = error instanceof Error ? error.message : String(error);
     logger.warn({ error: message }, "Image tool completion failed");
     return { error: message };
@@ -99,8 +102,16 @@ export function createImagesRouter(deps: EndpointDependencies): Router {
       return;
     }
     const n = body.n ?? 1;
-    if (!Number.isInteger(n) || n < 1 || n > 10) {
-      invalidRequest(res, 400, "n must be an integer between 1 and 10", "n");
+    const maxN = getRateCapConfig().enabled
+      ? getRateCapConfig().maxImagesPerRequest
+      : 10;
+    if (!Number.isInteger(n) || n < 1 || n > maxN) {
+      invalidRequest(
+        res,
+        400,
+        `n must be an integer between 1 and ${maxN} (rateCap.maxImagesPerRequest)`,
+        "n",
+      );
       return;
     }
 
@@ -115,6 +126,12 @@ export function createImagesRouter(deps: EndpointDependencies): Router {
         { role: Role.User, content: body.prompt },
         "generate",
       );
+      if ("capped" in outcome) {
+        // Return what was made so far; 429 only if nothing was.
+        if (data.length > 0) break;
+        sendRateCapError(res, outcome.capped);
+        return;
+      }
       if ("error" in outcome) {
         res.status(502).json({
           error: {
@@ -156,6 +173,10 @@ export function createImagesRouter(deps: EndpointDependencies): Router {
       images: [parsed.image],
     };
     const outcome = await runImageTool(deps, turn, "edit");
+    if ("capped" in outcome) {
+      sendRateCapError(res, outcome.capped);
+      return;
+    }
     if ("error" in outcome) {
       res.status(502).json({
         error: {

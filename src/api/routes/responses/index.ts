@@ -7,6 +7,7 @@ import { flattenAndTrackClientTools } from "../../tools/call-id.js";
 import {
   sendInvalidRequest,
   sendServerError,
+  sendRateCapError,
   isAuthError,
   sendAuthRequired,
 } from "../../error-handler.js";
@@ -146,6 +147,7 @@ export function createResponsesRouter(deps: EndpointDependencies): Router {
         prepared.prepared.clientTools,
       );
     } catch (error) {
+      if (sendRateCapError(res, error)) return;
       logger.error("Error processing response:");
       logger.error(error);
       return sendServerError(res);

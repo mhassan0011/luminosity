@@ -50,6 +50,7 @@ import {
   paceOutgoingRequest,
   type PacingPlan,
 } from "./pacer.js";
+import { acquireCapSlot, isImageCall, RateCapError } from "./rate-cap.js";
 import { asksForWeb } from "./web-intent.js";
 import {
   getInstructionsConfig,
@@ -142,7 +143,7 @@ interface RetryableErrorInfo {
 }
 
 function isRetryableCompletionError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
+  if (!(error instanceof Error) || error instanceof RateCapError) return false;
   const info = error as Error & RetryableErrorInfo;
   // Never retry when the client may already have received part of the answer.
   if (info.hadPartialOutput) return false;
@@ -433,6 +434,7 @@ export class LumoClient {
   private async postWithRetry(
     endpoint: string,
     body: unknown,
+    image: boolean,
   ): Promise<ReadableStream<Uint8Array>> {
     const retry = getPacingConfig().retry;
     let lastError: ProtonApiError | undefined;
@@ -447,6 +449,8 @@ export class LumoClient {
         getMetrics()?.backoffRetriesTotal.inc({ reason });
         await backoffSleep(delayMs);
       }
+      // Every real POST counts, retries included; may wait or throw RateCapError.
+      await acquireCapSlot({ image });
       try {
         return (await this.protonApi({
           url: endpoint,
@@ -562,7 +566,11 @@ export class LumoClient {
         await paceOutgoingRequest(params.plan);
       }
       try {
-        const stream = await this.postWithRetry(params.endpoint, body);
+        const stream = await this.postWithRetry(
+          params.endpoint,
+          body,
+          isImageCall(params.tools),
+        );
 
         const result = await this.processStream(stream, encryptionContext, {
           onChunk: params.onChunk,

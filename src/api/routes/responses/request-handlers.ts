@@ -33,6 +33,7 @@ import {
 } from "../shared.js";
 import {
   sendServerError,
+  sendRateCapError,
   isAuthError,
   sendAuthRequired,
 } from "../../error-handler.js";
@@ -329,6 +330,7 @@ export async function handleRequest(
     }
     completionTokens = result.usage?.completion_tokens;
   } catch (error) {
+    if (sendRateCapError(res, error)) return;
     logger.error({ error }, "Response error");
     if (emitter) {
       emitter.emitError(error as Error);
