@@ -9,7 +9,6 @@ export default defineConfig({
     alias: {
       // @lumo/* - maps to lumo package
       "@lumo": resolve(packages, "lumo/src"),
-      "@lumo-webview/src": resolve(packages, "lumo-webview/src"),
       // @proton/* deep paths - map to proton, wildcards work with object syntax
       "@proton/crypto/lib/subtle/aesGcm": resolve(
         packages,

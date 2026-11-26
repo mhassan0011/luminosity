@@ -14,7 +14,5 @@ the patch lands here and nowhere else.
 | webapp-fork.ts             | packages/shared/lib/authentication/fork/{constants,blob,produce}.ts (sessionBlobCryptoHelper V3)                 |
 | sync-encryption-codec.ts   | Lumo WebClient persistence crypto (AES-GCM AEAD, sorted-key stringify AD)                               |
 
-Byte-exact upstream code (unmodified) lives separately under
-packages/lumo-webview and is synced only via scripts/upstream/sync-webview.sh.
 The Node shims in src/shims exist so upstream code can run unmodified; they
 are box-owned, not mirrors.
