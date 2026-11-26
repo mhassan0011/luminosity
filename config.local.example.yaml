@@ -23,7 +23,7 @@ log:
 
 server:
   port: 3003
-  apiKey: "local-dev-key"
+  apiKey: "test-only-key-not-secret-0123456789"
   customTools:
     enabled: true
 

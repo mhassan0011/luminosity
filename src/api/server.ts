@@ -138,6 +138,14 @@ export class APIServer {
   }
 
   async start(): Promise<void> {
+    if (isWeakApiKey(this.serverConfig.apiKey)) {
+      logger.error(
+        "server.apiKey is missing, the example value, or shorter than 24 characters. Generate one with:  openssl rand -base64 36   (or: node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\")  and put it in config.yaml under server.apiKey.",
+      );
+      await new Promise<void>((resolve) => logger.flush(() => resolve()));
+      process.exit(1);
+    }
+
     const { validateTemplateOnce } = await import("./instructions.js");
     validateTemplateOnce(this.serverConfig.instructions.template);
 
@@ -169,11 +177,6 @@ export class APIServer {
               ? `  listen:   ${host} (reachable from other devices; web UI needs the API key there)`
               : `  listen:   ${host} (this machine only)`,
           );
-          if (exposed && isWeakApiKey(this.serverConfig.apiKey)) {
-            logger.warn(
-              "server.apiKey is the example value or shorter than 24 characters while the server is reachable from other devices. Anyone on the network can use your Lumo account: set a long random key.",
-            );
-          }
           if (!this.app.isAuthenticated()) {
             logger.warn("Not logged in yet. Open /auth and sign in to Proton.");
           }

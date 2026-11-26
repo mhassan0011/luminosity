@@ -28,7 +28,7 @@ if [ ! -f "$HOME_DIR/config.yaml" ]; then
     cat > "$HOME_DIR/config.yaml" <<EOF
 server:
   port: $PORT
-  apiKey: "test-key-$PORT"
+  apiKey: "test-only-key-not-secret-0123456789-$PORT"
 pacing:
   enabled: true
 auth:
