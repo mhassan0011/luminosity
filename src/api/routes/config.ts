@@ -40,6 +40,7 @@ import { SECRET_PATHS } from "../../app/config-editor-copy.js";
 import {
   HOST_ONLY_MESSAGE,
   hostOnlyChanges,
+  isHostOnlyPath,
   withoutHostOnlyChanges,
 } from "../../app/host-only-config.js";
 import { htmlPage } from "../web-ui.js";
@@ -1112,7 +1113,11 @@ export function createConfigRouter(
       const { changes, skipped: hostOnlySkipped } = withoutHostOnlyChanges(
         planned.edits.changes,
       );
-      const edits: ConfigEdits = { ...planned.edits, changes };
+      const resets = planned.edits.resets.filter((p) => !isHostOnlyPath(p));
+      hostOnlySkipped.push(
+        ...planned.edits.resets.filter((p) => isHostOnlyPath(p)),
+      );
+      const edits: ConfigEdits = { ...planned.edits, changes, resets };
       const report = { ...planned.report, hostOnlySkipped };
       if (body.dryRun === true) {
         res.json({ dryRun: true, report });
@@ -1184,7 +1189,12 @@ export function createConfigRouter(
                 ? body.resets.filter((p: unknown) => typeof p === "string")
                 : [],
             };
-      const blocked = hostOnlyChanges(edits.changes);
+      // Resets count too: resetting a host-only key would replace the
+      // owner's config.yaml value with the default (e.g. lift a lower cap).
+      const blocked = [
+        ...hostOnlyChanges(edits.changes),
+        ...(edits.resets ?? []).filter(isHostOnlyPath),
+      ];
       if (blocked.length > 0) {
         logger.warn(
           { paths: blocked },

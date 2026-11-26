@@ -243,7 +243,7 @@ export function resetAllEdits(defaults: Record<string, unknown>): ConfigEdits {
     changes: {},
     resets: walkConfigFields(defaults, {})
       .map((field) => field.path)
-      .filter((path) => !SECRET_PATHS.has(path)),
+      .filter((path) => !SECRET_PATHS.has(path) && !isHostOnlyPath(path)),
   };
 }
 
