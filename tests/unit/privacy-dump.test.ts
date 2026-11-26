@@ -3,7 +3,6 @@ import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { markConversationPrivate, isConversationPrivate, clearPrivateConversations } from '../../src/conversations/privacy.js';
-import { executeCommand } from '../../src/app/commands.js';
 
 describe('conversation privacy', () => {
   afterEach(() => {
@@ -14,12 +13,6 @@ describe('conversation privacy', () => {
     markConversationPrivate('abc');
     expect(isConversationPrivate('abc')).toBe(true);
     expect(isConversationPrivate('other')).toBe(false);
-  });
-
-  it('handles /private on an active conversation', async () => {
-    const msg = await executeCommand('/private', { syncInitialized: false, conversationId: 'c1' });
-    expect(msg.toLowerCase()).toMatch(/local|private|sync/);
-    expect(isConversationPrivate('c1')).toBe(true);
   });
 });
 

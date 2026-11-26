@@ -31,7 +31,6 @@ export type ConfigMode = "server" | "cli";
 const SHARED_KEYS = [
   "log",
   "conversations",
-  "commands",
   "pacing",
   "compaction",
 ] as const;
@@ -224,11 +223,6 @@ const authConfigSchema = z.object({
   }),
 });
 
-const commandsConfigSchema = z.object({
-  enabled: z.boolean(),
-  wakeword: z.string(),
-});
-
 // Lumo web app passthrough (experimental). See src/api/routes/webapp.ts.
 export const toolPolicySchema = z.enum(["auto", "ask", "deny"]);
 export type ToolPolicy = z.infer<typeof toolPolicySchema>;
@@ -356,7 +350,6 @@ const sharedMergedFields = {
   auth: authConfigSchema,
   log: logConfigSchema,
   conversations: conversationsConfigSchema,
-  commands: commandsConfigSchema,
   pacing: pacingConfigSchema,
   compaction: compactionConfigSchema,
   webapp: webappConfigSchema,
@@ -570,7 +563,6 @@ function getConfig(): MergedConfig {
 
 export const getLogConfig = () => getConfig().log;
 export const getConversationsConfig = () => getConfig().conversations;
-export const getCommandsConfig = () => getConfig().commands;
 export const getEnableWebSearch = () => getConfig().enableWebSearch;
 export const getEnableImageTools = () => getConfig().enableImageTools;
 export type PacingConfig = z.infer<typeof pacingConfigSchema>;

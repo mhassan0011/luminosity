@@ -90,16 +90,6 @@ conversations:
   # Project name for conversations (created if doesn't exist)
   projectName: lumo-box
 
-# Shared Commands Configuration (can be overridden in server/cli sections)
-commands:
-  # Enable slash commands (/save, /help, /logout, etc.)
-  # When disabled, commands are ignored and treated as regular messages.
-  enabled: true
-  # Alternative wakeword for commands
-  # Useful for voice assistants or clients that have /commands themselves.
-  # Example: "lumo_box help" instead of "/help"
-  wakeword: "lumo_box"
-
 # Lumo web app passthrough (experimental). Serves the official Lumo web app
 # through this server: page traffic is proxied to Proton, login happens inside
 # the page as usual, and /v1 keeps working unchanged. Off = no change.

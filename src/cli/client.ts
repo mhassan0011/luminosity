@@ -9,13 +9,7 @@
  */
 
 import {
-  executeCommand,
-  isCommand,
-  type CommandContext,
-} from "../app/commands.js";
-import {
   getCliInstructionsConfig,
-  getCommandsConfig,
   getLocalActionsConfig,
 } from "../app/config.js";
 import logger from "../app/logger.js";
@@ -188,8 +182,6 @@ export class CLIClient {
   }
 
   private async interactiveMode(): Promise<void> {
-    const commandsConfig = getCommandsConfig();
-
     const rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
@@ -199,28 +191,15 @@ export class CLIClient {
     // Welcome message
     print("");
     print("Welcome to lumo-box cli");
-    if (commandsConfig.enabled)
-      print("Type /help for commands, /quit to exit.");
+    print("Press Ctrl-D or Ctrl-C to exit.");
     print("");
     let goOn = true;
 
     while (goOn) {
-      goOn = await this.handleUserInput(prompt, rl, commandsConfig.enabled);
+      goOn = await this.handleUserInput(prompt, rl);
     }
 
     rl.close();
-
-    // Sync on exit if available and commands enabled
-    if (this.app.isSyncInitialized() && getCommandsConfig().enabled) {
-      print("Syncing conversations...");
-      const commandContext: CommandContext = { syncInitialized: true };
-      try {
-        const result = await executeCommand("/save", commandContext);
-        print(result);
-      } catch {
-        // Ignore errors on exit sync
-      }
-    }
 
     print("Goodbye!");
   }
@@ -228,29 +207,11 @@ export class CLIClient {
   private async handleUserInput(
     prompt: () => Promise<string | null>,
     rl: readline.Interface,
-    commandsEnabled: boolean,
   ) {
     const input = await prompt();
 
-    if (input === null || input === "/quit") {
+    if (input === null) {
       return false;
-    }
-
-    // Handle commands (e.g., /save, /sync, /deleteallspaces, /title)
-    if (isCommand(input)) {
-      if (commandsEnabled) {
-        const commandContext: CommandContext = {
-          syncInitialized: this.app.isSyncInitialized(),
-          conversationId: this.conversationId,
-          authManager: this.app.getAuthManager(),
-        };
-        const result = await executeCommand(input, commandContext);
-        print(result + "\n");
-        return true;
-      } else {
-        logger.debug({ input }, "Command ignored (commands.enabled=false)");
-        // Fall through to treat as regular message
-      }
     }
 
     if (!input.trim()) {

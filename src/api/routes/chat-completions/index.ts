@@ -32,7 +32,6 @@ import {
 import {
   buildRequestContext,
   generateChatCompletionId,
-  tryExecuteCommand,
   setSSEHeaders,
   toOpenAIChatUsage,
   nowEpoch,
@@ -281,73 +280,63 @@ async function handleChatRequest(
     extractClientToolSignatures(request.tools),
   );
 
-  // Check for command before calling Lumo
-  const commandResult = await tryExecuteCommand(turns, ctx.commandContext);
-  if (commandResult) {
-    accumulatedText = commandResult.response;
-    if (!jsonMode) {
-      emitter?.emitContentDelta(accumulatedText);
-    }
-  } else {
-    // Normal flow: call Lumo
-    try {
-      const result = await runCompletionAndPersist(
-        deps,
-        ctx,
-        conversationId,
-        turns,
-        processor,
-        {
-          instructions,
-          injectInstructionsInto,
-          modelTier: tier,
-          enableReasoning,
-          onReasoning:
-            surfaceThinking && emitter
-              ? (text) => emitter.emitReasoningDelta(text)
-              : undefined,
-          clientTools,
-        },
-      );
+  try {
+    const result = await runCompletionAndPersist(
+      deps,
+      ctx,
+      conversationId,
+      turns,
+      processor,
+      {
+        instructions,
+        injectInstructionsInto,
+        modelTier: tier,
+        enableReasoning,
+        onReasoning:
+          surfaceThinking && emitter
+            ? (text) => emitter.emitReasoningDelta(text)
+            : undefined,
+        clientTools,
+      },
+    );
 
-      if (surfaceThinking && !streaming && result.reasoning) {
-        reasoningContent = result.reasoning;
-      }
-      toolCalls =
-        processor.toolCallsEmitted.length > 0
-          ? processor.toolCallsEmitted
-          : mapClientToolCalls(result.clientToolCalls);
-      // Native-path client tool calls accumulate in the client result and
-      // bypass the streaming processor's emitToolCall callback, so their
-      // delta chunks were never sent. Emit them before finish; the legacy
-      // path already streamed its calls live (toolCallsEmitted non-empty).
-      if (emitter && toolCalls && processor.toolCallsEmitted.length === 0) {
-        for (const tc of toolCalls) {
-          let parsedArgs: Record<string, unknown> = {};
-          try {
-            parsedArgs = JSON.parse(tc.function.arguments) as Record<
-              string,
-              unknown
-            >;
-          } catch {
-            parsedArgs = {};
-          }
-          emitter.emitToolCallDelta(tc.id, tc.function.name, parsedArgs);
-        }
-      }
-      usage = toOpenAIChatUsage(result.usage);
-    } catch (error) {
-      logger.error({ error }, "Chat completion error");
-      if (emitter) {
-        emitter.emitError(error as Error);
-      } else {
-        sendServerError(res);
-      }
-      return;
+    if (surfaceThinking && !streaming && result.reasoning) {
+      reasoningContent = result.reasoning;
     }
+    toolCalls =
+      processor.toolCallsEmitted.length > 0
+        ? processor.toolCallsEmitted
+        : mapClientToolCalls(result.clientToolCalls);
+    // Native-path client tool calls accumulate in the client result and
+    // bypass the streaming processor's emitToolCall callback, so their
+    // delta chunks were never sent. Emit them before finish; the legacy
+    // path already streamed its calls live (toolCallsEmitted non-empty).
+    if (emitter && toolCalls && processor.toolCallsEmitted.length === 0) {
+      for (const tc of toolCalls) {
+        let parsedArgs: Record<string, unknown> = {};
+        try {
+          parsedArgs = JSON.parse(tc.function.arguments) as Record<
+            string,
+            unknown
+          >;
+        } catch {
+          parsedArgs = {};
+        }
+        emitter.emitToolCallDelta(tc.id, tc.function.name, parsedArgs);
+      }
+    }
+    usage = toOpenAIChatUsage(result.usage);
+  } catch (error) {
+    logger.error({ error }, "Chat completion error");
+    if (emitter) {
+      emitter.emitError(error as Error);
+    } else {
+      sendServerError(res);
+    }
+    return;
   }
 
-  // Build and send response (shared for both command and normal flow)
+  // Build and send response
   try {
     if (jsonMode) {
       accumulatedText = stripJsonFences(accumulatedText);

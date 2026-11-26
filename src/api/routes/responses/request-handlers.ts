@@ -26,7 +26,6 @@ import {
   generateItemId,
   mapToolCallsForPersistence,
   mapClientToolCalls,
-  tryExecuteCommand,
   setSSEHeaders,
   nowEpoch,
   runCompletionAndPersist,
@@ -231,128 +230,120 @@ export async function handleRequest(
   let toolCallsForPersist: ToolCallForPersistence[] | undefined;
   let completionTokens: number | undefined;
 
-  // Check for command before calling Lumo
-  const commandResult = await tryExecuteCommand(turns, ctx.commandContext);
-  if (commandResult) {
-    accumulatedText = commandResult.response;
-    emitter?.emitOutputTextDelta(itemId, 0, 0, accumulatedText);
-  } else {
-    // Normal flow: call Lumo
-    let nextOutputIndex = 1;
-    const processor = createStreamingToolProcessor(
-      ctx.hasCustomTools,
-      {
-        emitTextDelta(text) {
-          accumulatedText += text;
-          emitter?.emitOutputTextDelta(itemId, 0, 0, text);
-        },
-        emitToolCall(callId, tc) {
-          emitter?.emitFunctionCallEvents(
-            callId,
-            callId,
-            tc.name,
-            JSON.stringify(tc.arguments),
-            nextOutputIndex++,
-          );
-        },
+  let nextOutputIndex = 1;
+  const processor = createStreamingToolProcessor(
+    ctx.hasCustomTools,
+    {
+      emitTextDelta(text) {
+        accumulatedText += text;
+        emitter?.emitOutputTextDelta(itemId, 0, 0, text);
       },
-      extractClientToolNames(request.tools),
-      extractClientToolSignatures(request.tools),
-    );
+      emitToolCall(callId, tc) {
+        emitter?.emitFunctionCallEvents(
+          callId,
+          callId,
+          tc.name,
+          JSON.stringify(tc.arguments),
+          nextOutputIndex++,
+        );
+      },
+    },
+    extractClientToolNames(request.tools),
+    extractClientToolSignatures(request.tools),
+  );
 
-    const emitReasoning = (text: string) => {
-      if (!text) return;
-      reasoningText += text;
-      if (!emitter) return;
-      if (!reasoningItemId) {
-        reasoningItemId = generateItemId();
-        reasoningOutputIndex = nextOutputIndex++;
-        emitter.emitOutputItemAdded(
-          {
-            id: reasoningItemId,
-            type: "reasoning",
-            status: "in_progress",
-            content: [],
-          },
-          reasoningOutputIndex,
-        );
-        emitter.emitReasoningPartAdded(
-          reasoningItemId,
-          reasoningOutputIndex,
-          0,
-        );
-      }
-      emitter.emitReasoningTextDelta(
+  const emitReasoning = (text: string) => {
+    if (!text) return;
+    reasoningText += text;
+    if (!emitter) return;
+    if (!reasoningItemId) {
+      reasoningItemId = generateItemId();
+      reasoningOutputIndex = nextOutputIndex++;
+      emitter.emitOutputItemAdded(
+        {
+          id: reasoningItemId,
+          type: "reasoning",
+          status: "in_progress",
+          content: [],
+        },
+        reasoningOutputIndex,
+      );
+      emitter.emitReasoningPartAdded(
         reasoningItemId,
         reasoningOutputIndex,
         0,
-        text,
       );
-    };
-
-    try {
-      const result = await runCompletionAndPersist(
-        deps,
-        ctx,
-        conversationId,
-        turns,
-        processor,
-        {
-          instructions,
-          injectInstructionsInto,
-          modelTier: tier,
-          enableReasoning,
-          onReasoning: surfaceThinking ? emitReasoning : undefined,
-          clientTools,
-        },
-      );
-
-      if (surfaceThinking && !streaming && result.reasoning) {
-        reasoningText = result.reasoning;
-        reasoningItemId = reasoningItemId || generateItemId();
-      }
-      toolCallsForPersist = mapToolCallsForPersistence(
-        processor.toolCallsEmitted.length > 0
-          ? processor.toolCallsEmitted
-          : (mapClientToolCalls(result.clientToolCalls) ?? []),
-      );
-      // Native-path client tool calls accumulate in the client result and
-      // bypass the processor's emitToolCall callback, so their function_call
-      // events were never sent on this stream. The legacy path already
-      // emitted live (toolCallsEmitted non-empty).
-      if (
-        emitter &&
-        processor.toolCallsEmitted.length === 0 &&
-        toolCallsForPersist
-      ) {
-        for (const tc of toolCallsForPersist) {
-          emitter.emitFunctionCallEvents(
-            tc.call_id,
-            tc.call_id,
-            tc.name,
-            tc.arguments,
-            nextOutputIndex++,
-          );
-        }
-      }
-      completionTokens = result.usage?.completion_tokens;
-    } catch (error) {
-      logger.error({ error }, "Response error");
-      if (emitter) {
-        emitter.emitError(error as Error);
-        res.end();
-      } else {
-        if (isAuthError(error)) {
-          sendAuthRequired(req, res);
-        } else {
-          sendServerError(res);
-        }
-      }
-      return;
     }
+    emitter.emitReasoningTextDelta(
+      reasoningItemId,
+      reasoningOutputIndex,
+      0,
+      text,
+    );
+  };
+
+  try {
+    const result = await runCompletionAndPersist(
+      deps,
+      ctx,
+      conversationId,
+      turns,
+      processor,
+      {
+        instructions,
+        injectInstructionsInto,
+        modelTier: tier,
+        enableReasoning,
+        onReasoning: surfaceThinking ? emitReasoning : undefined,
+        clientTools,
+      },
+    );
+
+    if (surfaceThinking && !streaming && result.reasoning) {
+      reasoningText = result.reasoning;
+      reasoningItemId = reasoningItemId || generateItemId();
+    }
+    toolCallsForPersist = mapToolCallsForPersistence(
+      processor.toolCallsEmitted.length > 0
+        ? processor.toolCallsEmitted
+        : (mapClientToolCalls(result.clientToolCalls) ?? []),
+    );
+    // Native-path client tool calls accumulate in the client result and
+    // bypass the processor's emitToolCall callback, so their function_call
+    // events were never sent on this stream. The legacy path already
+    // emitted live (toolCallsEmitted non-empty).
+    if (
+      emitter &&
+      processor.toolCallsEmitted.length === 0 &&
+      toolCallsForPersist
+    ) {
+      for (const tc of toolCallsForPersist) {
+        emitter.emitFunctionCallEvents(
+          tc.call_id,
+          tc.call_id,
+          tc.name,
+          tc.arguments,
+          nextOutputIndex++,
+        );
+      }
+    }
+    completionTokens = result.usage?.completion_tokens;
+  } catch (error) {
+    logger.error({ error }, "Response error");
+    if (emitter) {
+      emitter.emitError(error as Error);
+      res.end();
+    } else {
+      if (isAuthError(error)) {
+        sendAuthRequired(req, res);
+      } else {
+        sendServerError(res);
+      }
+    }
+    return;
   }
 
-  // Build and send response (shared for both command and normal flow)
+  // Build and send response
   try {
     const output = buildOutputItems({
       text: accumulatedText,

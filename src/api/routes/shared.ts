@@ -6,7 +6,6 @@ import { generateCallId } from "../tools/call-id.js";
 import { shouldRequestTitle } from "../request-prep.js";
 import { getMetrics } from "../../app/metrics";
 import { logger } from "../../app/logger.js";
-import type { CommandContext } from "../../app/commands.js";
 import type {
   EndpointDependencies,
   OpenAITool,
@@ -23,7 +22,6 @@ import type { LumoModelTier } from "../../lumo-client/types.js";
 import type { OpenAIChatResponse } from "../types.js";
 
 // Re-export for convenience
-export { tryExecuteCommand, type CommandResult } from "../../app/commands.js";
 
 // ── Tool call type for persistence ─────────────────────────────────
 
@@ -69,7 +67,6 @@ export function mapClientToolCalls(
 
 export interface RequestContext {
   hasCustomTools: boolean;
-  commandContext: CommandContext;
   requestTitle: boolean;
 }
 /** Proton reports completion_tokens; prompt_tokens is estimated from request body. */
@@ -96,11 +93,6 @@ export function buildRequestContext(
   const serverToolsConfig = getCustomToolsConfig();
   return {
     hasCustomTools: serverToolsConfig.enabled && !!tools && tools.length > 0,
-    commandContext: {
-      syncInitialized: deps.syncInitialized ?? false,
-      conversationId,
-      authManager: deps.authManager,
-    },
     requestTitle: shouldRequestTitle(deps, conversationId),
   };
 }

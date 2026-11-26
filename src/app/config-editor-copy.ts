@@ -39,7 +39,7 @@ export interface FieldCopy {
 
 /** Sidebar groups on /config, ordered by priority for a normal user:
  * setup first (Sign-in, Server), then daily knobs (Models, Tools, Conversations,
- * Commands, Prompts), then maintenance (Logging), niche surfaces (CLI),
+ * Prompts), then maintenance (Logging), niche surfaces (CLI),
  * and Expert last. Every main category has at least one sub.
  * Rule: main categories with subs show no own fields; clicking the parent aggregates all children. */
 export const CONFIG_CATEGORIES: ConfigCategory[] = [
@@ -159,17 +159,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     title: "Proton Sync",
     parent: "chats",
     blurb: "Mirror conversations to Proton servers.",
-  },
-  {
-    id: "commands",
-    title: "Commands",
-    blurb: "Slash commands and optional spoken wakeword.",
-  },
-  {
-    id: "commandsGeneral",
-    title: "General",
-    parent: "commands",
-    blurb: "Enable commands and configure the wakeword.",
   },
   {
     id: "prompts",
@@ -469,11 +458,6 @@ const COPY: Record<string, FieldCopy> = {
     hint: "Proton project/space name for synced chats.",
     examples: sample(APP.NAME),
   },
-  "commands.enabled": {
-    label: "Slash commands",
-    hint: "Allow /save, /private, /logout and the wakeword in chats.",
-    more: "When off, /save /help /logout /private are sent to Lumo as normal text. Wakeword is ignored too.",
-  },
   "webapp.enabled": {
     label: "Serve the Lumo web app",
     hint: "Proxy the official Lumo web app through this server and open it at the root URL.",
@@ -548,12 +532,6 @@ const COPY: Record<string, FieldCopy> = {
     label: "Max concurrent runs",
     hint: "How many scheduled runs may execute at the same time.",
     more: "Additional due runs wait until a slot frees up. Keep low — each run consumes Lumo request quota.",
-  },
-  "commands.wakeword": {
-    label: "Wakeword",
-    hint: "Spoken prefix instead of a slash, so voice clients do not steal /help.",
-    more: 'For Assist and other clients that already own slash commands. "lumo_box help" runs /help. Case-insensitive. Leave empty to disable the spoken form.',
-    examples: sample("lumo_box"),
   },
   "server.host": {
     label: "Listen address",
@@ -1181,7 +1159,6 @@ export const FIELD_DEPENDENCIES: Record<string, FieldDependency> = {
     parent: "server.promptTokenEstimation",
     showValues: ["auto"],
   },
-  "commands.wakeword": { parent: "commands.enabled", showValues: [true] },
   "test.mock.scenario": { parent: "test.mock.enabled", showValues: [true] },
   "auth.autoRefresh.intervalHours": {
     parent: "auth.autoRefresh.enabled",
@@ -1461,7 +1438,6 @@ export function fieldCategory(path: string): string {
   if (path.includes(".instructions.")) return "promptsGeneral";
   if (path.startsWith("auth.")) return "authGeneral";
   if (path.startsWith("log.") || path.includes(".log.")) return "logsGeneral";
-  if (path.startsWith("commands.")) return "commandsGeneral";
   if (path.startsWith("server.")) return "serverGeneral";
   return "expertMisc";
 }
