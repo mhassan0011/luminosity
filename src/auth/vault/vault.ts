@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, statSyn
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { dirname } from 'path';
 import { logger } from '../../app/logger.js';
-import { authConfig } from '../../app/config.js';
+import { authConfig, getConversationsConfig } from '../../app/config.js';
 import { resolveDataPath } from '../../app/paths.js';
 import { getVaultKey, setVaultKey, generateVaultKey, writeNewKeyFile, isKeychainAvailable, isKeyFileAvailable, defaultKeyConfig, type VaultKeyConfig } from './key-provider.js';
 import type { StoredTokens } from '../types.js';
@@ -111,6 +111,13 @@ export async function writeVault(vaultPath: string, tokens: StoredTokens, keyCon
     } catch {
         // No key exists, try to generate one
         key = await ensureVaultKey(keyConfig);
+    }
+
+    // Mail keys are only for conversation sync: never persist them otherwise,
+    // and drop any a vault from an older version still carries.
+    if (!getConversationsConfig().enableSync) {
+        const { keyPassword, userKeys, masterKeys, ...rest } = tokens;
+        tokens = rest;
     }
 
     const plaintext = Buffer.from(JSON.stringify(tokens, null, 2), 'utf8');

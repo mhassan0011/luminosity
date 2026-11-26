@@ -2,6 +2,7 @@ import { createDecipheriv, randomBytes } from "crypto";
 import { APP_VERSION_HEADER } from "@lumo/config.js";
 import { logger } from "../app/logger.js";
 import { AUTH } from "../app/const.js";
+import { getConversationsConfig } from "../app/config.js";
 import { writeVault, configuredVault } from "./vault/index.js";
 import { createProtonApi } from "./api-factory.js";
 import { fetchKeys } from "./fetch-keys.js";
@@ -156,27 +157,29 @@ export async function forkTokens(
     throw new Error("Proton fork response incomplete");
   }
 
-  const keyPassword = mailboxPasswordFromProtonBlob(key, blob);
-
-  const fetched = await fetchKeys(createProtonApi({ uid, accessToken }));
   const tokens: StoredTokens = {
     method: "login",
     uid,
     accessToken,
     refreshToken,
-    keyPassword,
     expiresAt: new Date(
       Date.now() + AUTH.DEFAULT_ACCESS_TOKEN_TTL_SEC * 1000,
     ).toISOString(),
     extractedAt: new Date().toISOString(),
-    userKeys: fetched.userKeys,
-    masterKeys: fetched.masterKeys,
   };
-  if (!hasProtonSyncKeys(tokens) && tokens.keyPassword) {
-    const { generateLocalKeys } = await import("./key-generator.js");
-    const generated = await generateLocalKeys(tokens.keyPassword);
-    tokens.userKeys = generated.userKeys;
-    tokens.masterKeys = generated.masterKeys;
+  // Mail keys are only needed by conversation sync; without it the mailbox
+  // password is never decrypted and no keys are fetched or generated.
+  if (getConversationsConfig().enableSync) {
+    tokens.keyPassword = mailboxPasswordFromProtonBlob(key, blob);
+    const fetched = await fetchKeys(createProtonApi({ uid, accessToken }));
+    tokens.userKeys = fetched.userKeys;
+    tokens.masterKeys = fetched.masterKeys;
+    if (!hasProtonSyncKeys(tokens)) {
+      const { generateLocalKeys } = await import("./key-generator.js");
+      const generated = await generateLocalKeys(tokens.keyPassword);
+      tokens.userKeys = generated.userKeys;
+      tokens.masterKeys = generated.masterKeys;
+    }
   }
 
   const { vaultPath, keyConfig } = configuredVault();
