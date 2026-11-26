@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { EndpointDependencies } from '../types.js';
 import { VERSION, BUILD_COMMIT, BUILD_AT, isBuildNewerThanProcess } from '../../app/version.js';
-import { getCachedUpdateStatus } from '../../app/updates.js';
 
 export function createHealthRouter(deps: EndpointDependencies): Router {
   const router = Router();
@@ -12,7 +11,6 @@ export function createHealthRouter(deps: EndpointDependencies): Router {
       ...(deps.sessionNotice ? { notice: deps.sessionNotice } : {}),
     };
 
-    const update = getCachedUpdateStatus();
     res.json({
       status: 'ok',
       version: VERSION,
@@ -29,12 +27,6 @@ export function createHealthRouter(deps: EndpointDependencies): Router {
         pending: deps.queue.getPending(),
       },
       auth,
-      update: {
-        available: update.available,
-        current: update.current,
-        latest: update.latest,
-        channel: update.channel,
-      },
     });
   });
 

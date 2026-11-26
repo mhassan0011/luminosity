@@ -12,8 +12,7 @@ import {
   parseServerUserConfig,
 } from "../app/config.js";
 import { isContainerEnv } from "../app/env.js";
-import { resolveDataPath, PROJECT_ROOT } from "../app/paths.js";
-import { isInstallStale, isBuildStale } from "../app/staleness.js";
+import { resolveDataPath } from "../app/paths.js";
 import { getConfigPath } from "../app/config-file.js";
 import { logger } from "../app/logger.js";
 import { isLoopbackHostname } from "./access.js";
@@ -34,13 +33,11 @@ import { createResponsesRouter } from "./routes/responses/index.js";
 import { createImagesRouter } from "./routes/images.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createConfigRouter } from "./routes/config.js";
-import { createUpdatesRouter } from "./routes/updates.js";
 import { createLogsRouter } from "./routes/logs.js";
 import { createWebappRouter } from "./routes/webapp.js";
 import { createLumoBridgeRouter, BRIDGE_PREFIX } from "./routes/lumo-bridge.js";
 import type { ScheduleRunner } from "../schedules/coordinator.js";
 import type { StoredSchedule } from "../schedules/types.js";
-import { setGitRestartHook, startUpdateChecker } from "../app/updates.js";
 import { EndpointDependencies } from "./types.js";
 import { RequestQueue } from "./queue.js";
 import { initMetrics, type MetricsService } from "../app/metrics.js";
@@ -127,8 +124,6 @@ export class APIServer {
         getSessionNotice: () => this.app.getSessionNotice(),
       }),
     );
-    this.expressApp.use(createUpdatesRouter());
-    setGitRestartHook(() => restartAfterConfigSave(this.httpServer));
     this.expressApp.use(createLogsRouter());
     this.expressApp.use(
       createConfigRouter(this.app, {
@@ -277,7 +272,6 @@ export class APIServer {
             logger.warn("Not logged in yet. Open /auth and sign in to Proton.");
           }
           logger.info("========================================\n");
-          startUpdateChecker();
           watchConfigForReload();
           resolve();
         },
@@ -394,55 +388,10 @@ function respawnSelf(): void {
     ...process.execArgv,
     ...process.argv.slice(1).filter((arg) => arg !== "watch"),
   ];
-  const spawnDirect = (): void => {
-    const child = spawn(process.execPath, args, {
-      detached: true,
-      stdio: "inherit",
-      env: process.env,
-    });
-    child.unref();
-  };
-
-  // tsx dev runs from src/ — nothing to rebuild, respawn as-is.
-  const runFromDist = /(?:^|[\\/])dist[\\/]/.test(process.argv[1] ?? "");
-  if (!runFromDist) {
-    spawnDirect();
-    return;
-  }
-
-  // rsync-style deploys sync src/ but not dist/. Without this chain the
-  // restart button would happily restart the previous build forever.
-  const pre: string[] = [];
-  if (isInstallStale(PROJECT_ROOT))
-    pre.push("npm install --no-audit --no-fund");
-  if (isBuildStale(PROJECT_ROOT)) pre.push("npm run build");
-  if (pre.length === 0) {
-    spawnDirect();
-    return;
-  }
-
-  logger.info(
-    { steps: pre },
-    "Source changed since the last build — rebuilding before respawn",
-  );
-  const command = [
-    ...pre,
-    `exec ${[process.execPath, ...args].map(shellQuote).join(" ")}`,
-  ].join(" && ");
-  try {
-    const child = spawn("/bin/sh", ["-c", command], {
-      detached: true,
-      stdio: "inherit",
-      cwd: PROJECT_ROOT,
-      env: process.env,
-    });
-    child.unref();
-  } catch (err) {
-    logger.warn({ err }, "Chained respawn failed — starting without rebuild");
-    spawnDirect();
-  }
-}
-
-function shellQuote(arg: string): string {
-  return /^[\w./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`;
+  const child = spawn(process.execPath, args, {
+    detached: true,
+    stdio: "inherit",
+    env: process.env,
+  });
+  child.unref();
 }

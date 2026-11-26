@@ -127,7 +127,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .hint, .muted { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .hint { margin: 1rem 0 0; }
 code { font-size: 0.84em; background: var(--purple-soft); padding: 0.05rem 0.3rem; border-radius: 6px; }
-button.update-chip, button.auth-chip {
+button.auth-chip {
   display: inline-flex; align-items: center; flex: none;
   height: 2.25rem; margin: 0; padding: 0 0.75rem;
   border-radius: 999px; border: 1px solid var(--line);
@@ -135,11 +135,11 @@ button.update-chip, button.auth-chip {
   font-size: 0.75rem; font-weight: 650; letter-spacing: 0.01em;
   cursor: pointer; box-shadow: none;
 }
-button.update-chip:hover, button.auth-chip:hover { background: var(--purple-soft); color: var(--purple); border-color: transparent; }
-button.update-chip.ready, button.auth-chip.ready { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
-button.update-chip.ready:hover, button.auth-chip.ready:hover { background: var(--ok); color: #fff; }
+button.auth-chip:hover { background: var(--purple-soft); color: var(--purple); border-color: transparent; }
+button.auth-chip.ready { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+button.auth-chip.ready:hover { background: var(--ok); color: #fff; }
 button.auth-chip.err { background: var(--err); color: #fff; border-color: transparent; }
-button.update-chip:disabled, button.auth-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+button.auth-chip:disabled { opacity: 0.55; cursor: not-allowed; }
 #toast-container {
   position: fixed; top: 1rem; right: 1rem; z-index: 1000;
   display: flex; flex-direction: column; gap: 0.5rem;

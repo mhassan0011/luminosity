@@ -21,13 +21,11 @@ Usage:
   lumo_box "your prompt"        One-shot query
   lumo_box auth [method]        Authenticate to Proton
   lumo_box auth status          Show authentication status
-  lumo_box update [apply]       Check GitHub / apply a Docker image update
   lumo_box server               Start API server
   lumo_box --help               Show this help
 
 Commands:
   auth                       Authenticate to Proton (login, browser, or rclone)
-  update                     Check GitHub for a new release; apply via docker.sock
   server                     Start OpenAI-compatible API server
 
 Options:
@@ -63,18 +61,3 @@ Usage:
 The server listens on the port configured in config.yaml (default: ${PORTS.BOX}).
 `);
 }
-
-export function printUpdateHelp(): void {
-  print(`
-lumo_box update - Check GitHub and apply a Docker image update
-
-Usage:
-  lumo_box update               Check the configured channel (dev or stable)
-  lumo_box update apply         Pull GHCR and recreate this container (needs docker.sock)
-  lumo_box update --help        Show this help
-
-Channel and repository live in config.yaml (updates.*). Apply needs
-/var/run/docker.sock mounted on this container (see docs/updates.md).
-`);
-}
-

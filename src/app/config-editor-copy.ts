@@ -5,15 +5,11 @@
 
 import {
   APP,
-  APP_GITHUB_URL,
   AUTH,
   CDP,
-  DOCKER_UPDATE,
   ENUMS,
-  GITHUB,
   PORTS,
   TOKEN_ESTIMATE,
-  UPDATES,
 } from "./const.js";
 import { LUMO_MODEL_TIERS } from "../lumo-client/model-tier.js";
 
@@ -43,7 +39,7 @@ export interface FieldCopy {
 
 /** Sidebar groups on /config, ordered by priority for a normal user:
  * setup first (Sign-in, Server), then daily knobs (Models, Tools, Conversations,
- * Commands, Prompts), then maintenance (Logging, Updates), niche surfaces (CLI),
+ * Commands, Prompts), then maintenance (Logging), niche surfaces (CLI),
  * and Expert last. Every main category has at least one sub.
  * Rule: main categories with subs show no own fields; clicking the parent aggregates all children. */
 export const CONFIG_CATEGORIES: ConfigCategory[] = [
@@ -197,23 +193,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     title: "General",
     parent: "logs",
     blurb: "Log verbosity, file output, and message privacy.",
-  },
-  {
-    id: "updates",
-    title: "Updates",
-    blurb: "GitHub release checks and Docker self-update.",
-  },
-  {
-    id: "updatesGeneral",
-    title: "General",
-    parent: "updates",
-    blurb: "Release channel, repository, check interval.",
-  },
-  {
-    id: "docker",
-    title: "Docker Self-Update",
-    parent: "updates",
-    blurb: "Docker socket access and auto-apply settings.",
   },
   // Niche surfaces
   { id: "cli", title: "CLI", blurb: "Desktop lumo_box CLI only." },
@@ -494,50 +473,6 @@ const COPY: Record<string, FieldCopy> = {
     label: "Slash commands",
     hint: "Allow /save, /private, /logout and the wakeword in chats.",
     more: "When off, /save /help /logout /private are sent to Lumo as normal text. Wakeword is ignored too.",
-  },
-  "updates.enabled": {
-    label: "Check for updates",
-    hint: "Look up GitHub Releases on a timer and show the Update button.",
-    more: "Save applies channel/repo/interval immediately (no Restart). Checking is HTTP only. Applying uses the Docker socket on this container. BOX_IMAGE in .env must match the channel after a switch.",
-  },
-  "updates.channel": {
-    label: "Release channel",
-    hint: `stable (default) = ${GITHUB.STABLE_BRANCH} / GitHub latest + GHCR :${DOCKER_UPDATE.STABLE_TAG}. dev = prereleases + GHCR :${DOCKER_UPDATE.DEV_TAG}.`,
-    more: `Each channel is its own track. stable/main = latest GitHub release (not -dev). dev = newest prerelease. Switching to an older main build is a downgrade — config and the vault may not load. After a switch, set BOX_IMAGE in .env to :${DOCKER_UPDATE.STABLE_TAG} or :${DOCKER_UPDATE.DEV_TAG} so compose does not roll back.`,
-    choices: ["stable", "dev"],
-    examples: [
-      { label: "Example 1 — main / stable", value: "stable" },
-      { label: "Example 2 — moving dev", value: "dev" },
-    ],
-  },
-  "updates.repository": {
-    label: "GitHub repository",
-    hint: "owner/repo or a github.com URL. Forks work.",
-    examples: [
-      { label: "Example 1 — this project", value: APP.GITHUB_REPO },
-      { label: "Example 2 — URL", value: APP_GITHUB_URL },
-    ],
-  },
-  "updates.checkIntervalHours": {
-    label: "Check interval (hours)",
-    hint: `Hours between GitHub checks (${UPDATES.CHECK_INTERVAL_HOURS_MIN}–${UPDATES.CHECK_INTERVAL_HOURS_MAX}). Default 6.`,
-  },
-  "updates.autoApply": {
-    label: "Apply updates automatically",
-    hint: "When a check finds a newer image, pull GHCR and recreate this container.",
-    more: `Off by default. Needs docker.sock on this container and a matching GHCR tag. A one-shot helper from the new image recreates ${APP.CONTAINER_NAME}, then exits.`,
-  },
-  "updates.dockerSocket": {
-    label: "Docker socket",
-    hint: "Unix socket bind-mounted from the host so this process can pull and recreate itself.",
-    more: "No extra updater container. The socket is root-equivalent on the host — only mount it on a private box. Default /var/run/docker.sock matches docker-compose.yml.",
-    examples: [{ label: "Example", value: "/var/run/docker.sock" }],
-  },
-  "updates.githubToken": {
-    label: "GitHub API token",
-    hint: "Optional PAT. Raises the release-check rate limit from 60 to 5000 req/h. Env GITHUB_TOKEN works too.",
-    more: "Anonymous GitHub API is limited to ~60 requests per hour per IP; the periodic release check can exhaust that and the chip shows a 403. A fine-grained read-only token (no scopes needed for public repos) fixes it. Saved into config.yaml, which is never synced by updates. This page never displays the current value; saving with the field empty keeps the existing token — use Clear to remove it.",
-    kind: "secret",
   },
   "webapp.enabled": {
     label: "Serve the Lumo web app",
@@ -1376,15 +1311,6 @@ export const FIELD_DEPENDENCIES: Record<string, FieldDependency> = {
     parent: "cli.localActions.fileReads.enabled",
     showValues: [true],
   },
-  "updates.channel": { parent: "updates.enabled", showValues: [true] },
-  "updates.repository": { parent: "updates.enabled", showValues: [true] },
-  "updates.checkIntervalHours": {
-    parent: "updates.enabled",
-    showValues: [true],
-  },
-  "updates.autoApply": { parent: "updates.enabled", showValues: [true] },
-  "updates.dockerSocket": { parent: "updates.enabled", showValues: [true] },
-  "updates.githubToken": { parent: "updates.enabled", showValues: [true] },
 };
 
 const DEFAULT_HINT = "See config.defaults.yaml and docs/config.md.";
@@ -1536,9 +1462,6 @@ export function fieldCategory(path: string): string {
   if (path.startsWith("auth.")) return "authGeneral";
   if (path.startsWith("log.") || path.includes(".log.")) return "logsGeneral";
   if (path.startsWith("commands.")) return "commandsGeneral";
-  if (path === "updates.autoApply" || path === "updates.dockerSocket")
-    return "docker";
-  if (path.startsWith("updates.")) return "updatesGeneral";
   if (path.startsWith("server.")) return "serverGeneral";
   return "expertMisc";
 }

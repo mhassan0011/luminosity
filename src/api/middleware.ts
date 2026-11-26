@@ -30,7 +30,6 @@ function isOpenUiPath(path: string): boolean {
     path === "/v1/config/export" ||
     path === "/v1/config/import" ||
     path === "/v1/restart" ||
-    path === "/v1/update" ||
     path === "/v1/shutdown" ||
     path === "/logs" ||
     path === "/v1/logs"
@@ -213,7 +212,6 @@ export function setupReadyMiddleware(isReady: () => boolean): RequestHandler {
       req.path === UI_LOGOUT_PATH ||
       req.path === "/v1/models" ||
       req.path === "/v1/restart" ||
-      req.path === "/v1/update" ||
       req.path === "/v1/shutdown" ||
       req.path.startsWith("/v1/models/") ||
       isWebappRequestPath(req.path) ||

@@ -100,21 +100,6 @@ commands:
   # Example: "lumo_box help" instead of "/help"
   wakeword: "lumo_box"
 
-# Self-update (GitHub check + Docker socket on this container; no extra updater)
-updates:
-  enabled: true
-  # stable = GitHub latest (main) + GHCR :latest
-  # dev = prereleases + GHCR :dev
-  channel: "stable"
-  repository: "banter240/lumo-box"
-  checkIntervalHours: 6
-  autoApply: false
-  # Host docker.sock, bind-mounted into this container (see docker-compose.yml)
-  dockerSocket: "/var/run/docker.sock"
-  # Optional GitHub PAT for release checks (60 -> 5000 req/h). Env GITHUB_TOKEN works too.
-  # Leave empty to use anonymous access (or the GITHUB_TOKEN env var).
-  githubToken: ""
-
 # Lumo web app passthrough (experimental). Serves the official Lumo web app
 # through this server: page traffic is proxied to Proton, login happens inside
 # the page as usual, and /v1 keeps working unchanged. Off = no change.

@@ -8,10 +8,10 @@ import {
 
 const DEFAULTS = {
   server: { enableWebSearch: false, apiKey: 'placeholder', port: 3003, tags: [] },
-  updates: { githubToken: '' },
+  extra: { token: '' },
 };
 
-const SECRETS = new Set(['server.apiKey', 'updates.githubToken']);
+const SECRETS = new Set(['server.apiKey', 'extra.token']);
 
 describe('compareVersions', () => {
   it('orders semver with dev prereleases below their release', () => {
@@ -28,7 +28,7 @@ describe('buildConfigSnapshot', () => {
   it('captures overrides only, secrets behind opt-in', () => {
     const user = {
       server: { enableWebSearch: true, apiKey: 'sk-real', port: 3003 },
-      updates: { githubToken: 'ghp_abc' },
+      extra: { token: 'ghp_abc' },
     };
     const without = buildConfigSnapshot(DEFAULTS, user, '1.0.0', false, SECRETS);
     expect(without.changes).toEqual({ 'server.enableWebSearch': true });
@@ -37,7 +37,7 @@ describe('buildConfigSnapshot', () => {
 
     const withSecrets = buildConfigSnapshot(DEFAULTS, user, '1.0.0', true, SECRETS);
     expect(withSecrets.changes['server.apiKey']).toBe('sk-real');
-    expect(withSecrets.changes['updates.githubToken']).toBe('ghp_abc');
+    expect(withSecrets.changes['extra.token']).toBe('ghp_abc');
   });
 
   it('skips secrets whose user value equals the default placeholder', () => {
@@ -134,11 +134,11 @@ describe('planConfigImport', () => {
       $format: 'lumo-box-config',
       version: '9.9.9',
       exportedAt: 'x',
-      changes: { 'updates.githubToken': '' },
+      changes: { 'extra.token': '' },
     }));
     const { edits, report } = planConfigImport(snap, DEFAULTS, '0.7.0', {}, SECRETS);
     expect(edits.changes).toEqual({});
-    expect(report.warnings.some((w) => w.includes('githubToken'))).toBe(true);
+    expect(report.warnings.some((w) => w.includes('token'))).toBe(true);
     expect(report.warnings.some((w) => w.includes('newer version'))).toBe(true);
   });
 });

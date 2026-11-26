@@ -19,7 +19,7 @@ import {
   isDefaultTierAllowed,
   LUMO_MODEL_TIERS,
 } from "../lumo-client/model-tier.js";
-import { AUTH, ENUMS, UPDATES } from "./const.js";
+import { AUTH, ENUMS } from "./const.js";
 
 // Load defaults from YAML (single source of truth)
 const configDefaults = loadDefaultsYaml();
@@ -352,26 +352,11 @@ const compactionConfigSchema = z.object({
   minToolResultChars: z.number().int().min(0),
 });
 
-const updatesConfigSchema = z.object({
-  enabled: z.boolean(),
-  channel: z.enum(["stable", "dev"]),
-  repository: z.string().min(1),
-  checkIntervalHours: z
-    .number()
-    .min(UPDATES.CHECK_INTERVAL_HOURS_MIN)
-    .max(UPDATES.CHECK_INTERVAL_HOURS_MAX),
-  autoApply: z.boolean(),
-  dockerSocket: z.string(),
-  /** Optional GitHub PAT. Raises the API rate limit for release checks. */
-  githubToken: z.string().optional(),
-});
-
 const sharedMergedFields = {
   auth: authConfigSchema,
   log: logConfigSchema,
   conversations: conversationsConfigSchema,
   commands: commandsConfigSchema,
-  updates: updatesConfigSchema,
   pacing: pacingConfigSchema,
   compaction: compactionConfigSchema,
   webapp: webappConfigSchema,
@@ -586,10 +571,8 @@ function getConfig(): MergedConfig {
 export const getLogConfig = () => getConfig().log;
 export const getConversationsConfig = () => getConfig().conversations;
 export const getCommandsConfig = () => getConfig().commands;
-export const getUpdatesConfig = () => getConfig().updates;
 export const getEnableWebSearch = () => getConfig().enableWebSearch;
 export const getEnableImageTools = () => getConfig().enableImageTools;
-export type UpdatesConfig = z.infer<typeof updatesConfigSchema>;
 export type PacingConfig = z.infer<typeof pacingConfigSchema>;
 export type CompactionConfig = z.infer<typeof compactionConfigSchema>;
 export const getPacingConfig = (): PacingConfig => getConfig().pacing;

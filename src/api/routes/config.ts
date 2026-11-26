@@ -17,7 +17,6 @@ import {
   checkConfigFile,
 } from "../../app/config-file.js";
 import {
-  getConfigMode,
   parseServerUserConfig,
   reloadConfig,
 } from "../../app/config.js";
@@ -32,7 +31,6 @@ import {
   type ConfigEdits,
 } from "../../app/config-editor.js";
 import { logger } from "../../app/logger.js";
-import { resetUpdateCache, startUpdateChecker } from "../../app/updates.js";
 import {
   buildConfigSnapshot,
   parseConfigSnapshot,
@@ -1146,8 +1144,6 @@ export function createConfigRouter(
       });
       try {
         reloadConfig();
-        resetUpdateCache();
-        if (getConfigMode() === "server") startUpdateChecker();
       } catch (error) {
         logger.warn(
           { error },
@@ -1232,8 +1228,6 @@ export function createConfigRouter(
       });
       try {
         reloadConfig();
-        resetUpdateCache();
-        if (getConfigMode() === "server") startUpdateChecker();
       } catch (error) {
         logger.warn(
           { error },

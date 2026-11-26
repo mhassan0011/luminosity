@@ -4,7 +4,6 @@
  *
  * Each one could turn access to the web UI or the API key into control of the
  * host or of the Proton session:
- * - where updates come from (a foreign image runs with the Docker socket = root);
  * - which executable is spawned, or which browser receives the Proton session;
  * - where secrets and logs are written (arbitrary file writes);
  * - network exposure and whether conversation content is logged.
@@ -13,8 +12,6 @@
  */
 
 export const HOST_ONLY_PATHS: ReadonlySet<string> = new Set([
-  "updates.repository",
-  "updates.dockerSocket",
   "auth.login.binaryPath",
   "auth.browser.cdpEndpoint",
   "auth.browser.userDataDir",

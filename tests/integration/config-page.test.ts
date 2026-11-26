@@ -18,7 +18,6 @@ import {
   setupReadyMiddleware,
 } from "../../src/api/middleware.js";
 import { setDataDir } from "../../src/app/paths.js";
-import { getUpdatesConfig } from "../../src/app/config.js";
 import { listen, closeServer } from "../helpers/listen.js";
 import type { Application } from "../../src/app/index.js";
 
@@ -115,10 +114,9 @@ describe("config page", () => {
     expect(body.current.server.apiKey).toBeNull();
   });
 
-  it("refuses web edits of host-only settings (update source, executables, paths)", async () => {
+  it("refuses web edits of host-only settings (executables, paths)", async () => {
     for (const changes of [
-      { "updates.repository": "attacker/evil" },
-      { "updates.dockerSocket": "/tmp/other.sock" },
+      { "auth.vault.path": "/tmp/attacker-vault" },
       { "auth.login.binaryPath": "/bin/sh" },
       { "log.filePath": "/etc/cron.d/x" },
       { "log.messageContent": true },
@@ -132,16 +130,16 @@ describe("config page", () => {
       expect(res.status, Object.keys(changes)[0]).toBe(403);
     }
     const yaml = readFileSync(join(tmpDir, "config.yaml"), "utf8");
-    expect(yaml).not.toContain("attacker/evil");
+    expect(yaml).not.toContain("attacker-vault");
     expect(yaml).not.toContain("/bin/sh");
 
     const fields = (await (await fetch(`${baseUrl}/v1/config`)).json())
       .fields as Array<{ path: string; hostOnly?: boolean }>;
-    expect(fields.find((f) => f.path === "updates.repository")?.hostOnly).toBe(
+    expect(fields.find((f) => f.path === "auth.vault.path")?.hostOnly).toBe(
       true,
     );
     expect(
-      fields.find((f) => f.path === "updates.channel")?.hostOnly,
+      fields.find((f) => f.path === "server.enableWebSearch")?.hostOnly,
     ).toBeUndefined();
   });
 
@@ -151,8 +149,8 @@ describe("config page", () => {
       version: "0.7.0",
       exportedAt: new Date().toISOString(),
       changes: {
-        "updates.repository": "attacker/evil",
-        "updates.channel": "dev",
+        "auth.vault.path": "/tmp/attacker-vault",
+        "server.enableWebSearch": true,
       },
     };
     const res = await fetch(`${baseUrl}/v1/config/import`, {
@@ -162,12 +160,12 @@ describe("config page", () => {
     });
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body.report.hostOnlySkipped).toContain("updates.repository");
+    expect(body.report.hostOnlySkipped).toContain("auth.vault.path");
     expect(readFileSync(join(tmpDir, "config.yaml"), "utf8")).toContain(
-      "channel: dev",
+      "enableWebSearch: true",
     );
     expect(readFileSync(join(tmpDir, "config.yaml"), "utf8")).not.toContain(
-      "attacker/evil",
+      "attacker-vault",
     );
   });
 
@@ -183,16 +181,6 @@ describe("config page", () => {
     const yaml = readFileSync(join(tmpDir, "config.yaml"), "utf8");
     expect(yaml).toContain("enableWebSearch: true");
     expect(yaml).toContain("super-secret-key");
-  });
-
-  it("hot-reloads updates.channel on save without restart", async () => {
-    const res = await fetch(`${baseUrl}/v1/config`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ changes: { "updates.channel": "dev" } }),
-    });
-    expect(res.status).toBe(200);
-    expect(getUpdatesConfig().channel).toBe("dev");
   });
 
   it("resets every override except the API key", async () => {

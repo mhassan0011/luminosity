@@ -20,7 +20,6 @@ export const APP = {
   GHCR_REGISTRY: "ghcr.io",
 } as const;
 
-export const APP_GITHUB_URL = `https://github.com/${APP.GITHUB_REPO}`;
 
 /** Compose-published ports. YAML `server.port` is the runtime listen port. */
 export const PORTS = {
@@ -47,7 +46,6 @@ export const TOKEN_ESTIMATE = {
 export const AUTH = {
   LOGIN_MAX_ATTEMPTS: 5,
   CONFIG_SAVE_MAX_ATTEMPTS: 20,
-  UPDATE_APPLY_MAX_ATTEMPTS: 3,
   /** Sliding window for the gates above. */
   ATTEMPT_WINDOW_MS: 10 * 60 * 1000,
   BROWSER_LOGIN_TIMEOUT_MS: 180_000,
@@ -64,28 +62,6 @@ export const AUTH = {
   REFRESH_INTERVAL_HOURS_MIN: 1,
   REFRESH_INTERVAL_HOURS_MAX: 24,
   DEFAULT_REFRESH_INTERVAL_HOURS: 20,
-} as const;
-
-export const DOCKER_UPDATE = {
-  API_PREFIX: "/v1.41",
-  HELPER_NAME: "lumo-box-updater",
-  REQUEST_TIMEOUT_MS: 120_000,
-  STOP_TIMEOUT_SEC: 15,
-  STABLE_TAG: "latest",
-  DEV_TAG: "dev",
-} as const;
-
-export const GITHUB = {
-  RELEASES_PER_PAGE: 20,
-  ACCEPT: "application/vnd.github+json",
-  API_VERSION: "2022-11-28",
-  STABLE_BRANCH: "main",
-  DEV_BRANCH: "dev",
-} as const;
-
-export const UPDATES = {
-  CHECK_INTERVAL_HOURS_MIN: 1,
-  CHECK_INTERVAL_HOURS_MAX: 168,
 } as const;
 
 /** Choice sets shared by the zod schemas (config.ts) and /config copy. */
