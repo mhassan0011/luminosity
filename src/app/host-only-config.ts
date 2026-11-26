@@ -23,7 +23,6 @@ export const HOST_ONLY_PATHS: ReadonlySet<string> = new Set([
   "cli.log.filePath",
   "conversations.databasePath",
   "server.host",
-  "webapp.upstream",
   "connectors.filesystem.roots",
   "connectors.bash.executors",
 ]);

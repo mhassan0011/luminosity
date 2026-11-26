@@ -31,8 +31,6 @@ server:
   apiKey: "test-key-$PORT"
 pacing:
   enabled: true
-webapp:
-  enabled: false
 auth:
   vault:
     keyFilePath: $HOME_DIR/vault-key

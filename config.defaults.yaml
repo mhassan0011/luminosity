@@ -90,21 +90,6 @@ conversations:
   # Project name for conversations (created if doesn't exist)
   projectName: lumo-box
 
-# Lumo web app passthrough (experimental). Serves the official Lumo web app
-# through this server: page traffic is proxied to Proton, login happens inside
-# the page as usual, and /v1 keeps working unchanged. Off = no change.
-webapp:
-  enabled: true
-  # Where page traffic is proxied to. Host-only: change in config.yaml, never
-  # via /config (changing it would tunnel the browser's Proton session elsewhere).
-  upstream: "https://lumo.proton.me"
-
-  # Server-side schedule runner (Phase 4). Runs execute via lumo_box's Lumo
-  # client with connectors forced read-only; the PWA only edits timings.
-  schedules:
-    enabled: false
-    maxConcurrency: 1
-
 # Connector backends shared by every host that executes tools on this machine
 # (the web app bridge AND the CLI tool loop). One security surface: roots,
 # policies, approvals. All connectors default off.

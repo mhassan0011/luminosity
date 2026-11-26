@@ -36,7 +36,7 @@ import { sendAuthRequired } from "../error-handler.js";
 import { htmlPage } from "../web-ui.js";
 import { isLocalRequest } from "../access.js";
 import { VERSION } from "../../app/version.js";
-import { getConversationsConfig, getWebappConfig } from "../../app/config.js";
+import { getConversationsConfig } from "../../app/config.js";
 import { clientIp, createAttemptGate } from "../attempt-limit.js";
 import { APP, AUTH, PORTS } from "../../app/const.js";
 
@@ -269,10 +269,6 @@ function renderAuthPage(state: {
           if (fail) fail.open = true;
           return;
         }
-        if (data.webappAuto) {
-          location.href = '/webapp-signin/auto';
-          return;
-        }
         location.reload();
       } catch (err) {
         msg.textContent = 'Network error';
@@ -303,10 +299,6 @@ function renderAuthPage(state: {
           const res = await fetch('/auth/sign-in/status?id=' + encodeURIComponent(id));
           const data = await res.json();
           if (data.ready) {
-            if (data.webappAuto) {
-              location.href = '/webapp-signin/auto';
-              return;
-            }
             location.reload();
           }
           if (data.expired) {
@@ -512,7 +504,6 @@ export function createAuthRouter(
         method: login.method,
         message: copy.message,
         detail: copy.detail,
-        webappAuto: getWebappConfig().enabled,
       });
     } catch (error) {
       if (
@@ -595,7 +586,6 @@ export function createAuthRouter(
         ready: true,
         sync: result.sync,
         method: result.method,
-        webappAuto: getWebappConfig().enabled,
       });
     } catch (error) {
       logger.error({ error }, "GET /auth/sign-in/status failed");

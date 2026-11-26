@@ -59,9 +59,6 @@ describe("auth page", () => {
     expect(html).toContain("box-nav");
     expect(html).toContain("themeToggle");
     expect(html).toContain("box-nav-host");
-    expect(html).toContain("updateChip");
-    expect(html).toContain("/v1/update?refresh=1");
-    expect(html).toContain("github.com/banter240/lumo-box");
   });
 
   it("shows a re-login notice instead of the signed-in card when the session expired", async () => {

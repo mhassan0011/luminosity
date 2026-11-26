@@ -90,9 +90,6 @@ describe("config page", () => {
     expect(html).toContain("field.kind !== 'secret'");
     expect(html).toContain("data-cat");
     expect(html).toContain('href="/auth"');
-    expect(html).toContain("github.com/banter240/lumo-box");
-    expect(html).toContain("updateChip");
-    expect(html).toContain("/v1/update");
     expect(html).toContain("lumo-box-config-saved");
     expect(html).toContain(
       "Reset all visible fields to defaults? This does not save",

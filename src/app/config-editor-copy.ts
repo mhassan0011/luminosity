@@ -79,12 +79,6 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     blurb: "Prometheus /metrics endpoint and runtime counters.",
   },
   {
-    id: "webapp",
-    title: "Lumo Web App",
-    blurb:
-      "Experimental passthrough for the official Lumo web app (webapp.enabled).",
-  },
-  {
     id: "connectors",
     title: "Connectors",
     blurb:
@@ -458,16 +452,6 @@ const COPY: Record<string, FieldCopy> = {
     hint: "Proton project/space name for synced chats.",
     examples: sample(APP.NAME),
   },
-  "webapp.enabled": {
-    label: "Serve the Lumo web app",
-    hint: "Proxy the official Lumo web app through this server and open it at the root URL.",
-    more: "Off by default. When on, requests that match no lumo_box route are proxied to the Lumo web app: you browse and sign in to Proton inside the page, chats run client-side with Lumo's own encryption. The /v1 API, /auth, /config keep working unchanged. The page's own Proton session lives in your browser cookies, not on this server.",
-  },
-  "webapp.upstream": {
-    label: "Web app upstream",
-    hint: "Where web app traffic is proxied to. Change only in config.yaml on the host.",
-    more: "Host-only on purpose: raising this to a third-party URL would tunnel the browser's Proton login through that third party.",
-  },
   "connectors.filesystem.enabled": {
     label: "Filesystem connector",
     hint: "Let the web app read and edit files in configured directories.",
@@ -522,16 +506,6 @@ const COPY: Record<string, FieldCopy> = {
   "connectors.approvals.timeoutSec": {
     label: "Approval timeout (seconds)",
     hint: "How long an ask approval waits for an answer before it is denied.",
-  },
-  "webapp.schedules.enabled": {
-    label: "Scheduled tasks",
-    hint: "Run schedules server-side via this server's Lumo session, even when the app is closed.",
-    more: "Off by default. The web app edits the timings; lumo_box books and executes the runs itself and reports history back. Scheduled runs mark connectors read-only. Needs a logged-in session on /auth.",
-  },
-  "webapp.schedules.maxConcurrency": {
-    label: "Max concurrent runs",
-    hint: "How many scheduled runs may execute at the same time.",
-    more: "Additional due runs wait until a slot frees up. Keep low — each run consumes Lumo request quota.",
   },
   "server.host": {
     label: "Listen address",
@@ -1127,18 +1101,6 @@ export const FIELD_DEPENDENCIES: Record<string, FieldDependency> = {
     parent: "connectors.browser.enabled",
     showValues: [true],
   },
-  "connectors.approvals.timeoutSec": {
-    parent: "webapp.enabled",
-    showValues: [true],
-  },
-  "webapp.schedules.enabled": {
-    parent: "webapp.enabled",
-    showValues: [true],
-  },
-  "webapp.schedules.maxConcurrency": {
-    parent: "webapp.schedules.enabled",
-    showValues: [true],
-  },
   "server.compaction.keepRecentTurns": {
     parent: "server.compaction.enabled",
     showValues: [true],
@@ -1399,7 +1361,6 @@ export function fieldCategory(path: string): string {
     return "toolsGeneral";
   if (path.startsWith("server.metrics.")) return "metrics";
   if (path.startsWith("connectors.")) return "connectors";
-  if (path.startsWith("webapp.")) return "webapp";
   if (path.startsWith("server.compaction.")) return "compaction";
   if (path.startsWith("server.reasoning.")) return "reasoning";
   if (

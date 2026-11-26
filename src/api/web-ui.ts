@@ -5,8 +5,7 @@
  * (`lumo-box-mode`); system follows the OS preference.
  */
 
-import { NAV_MOUNT_JS, renderNavHost } from "../webapp/nav-shell.js";
-import { getWebappConfig } from "../app/config.js";
+import { NAV_MOUNT_JS, renderNavHost } from "./nav-shell.js";
 import {
   BUILD_COMMIT,
   BUILD_AT,
@@ -167,9 +166,8 @@ button.auth-chip:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 `;
 
-// Layout shift for the lumo_box pages: padding here, margins in the app
-// bundle (nav-rail.ts) — the bar itself is a shadow DOM owned by
-// nav-shell.ts, only the host div is page-visible.
+// Layout shift for the lumo_box pages: the bar itself is a shadow DOM owned
+// by nav-shell.ts, only the host div is page-visible.
 const NAV_HOST_CSS = `
 body { padding-left: 52px; }
 body.box-nav-expanded { padding-left: 200px; }
@@ -186,10 +184,6 @@ export function htmlPage(options: {
   /** Served to this machine: the UI-lock button is meaningless (loopback
    *  is trusted without a key), so it is not rendered at all. */
   localUi?: boolean;
-  /** Live webapp.enabled; when false, the nav's webapp item routes to
-   * /config with a hint toast instead of the (dead) webapp. Defaults to
-   * the current config value so callers need not pass it explicitly. */
-  webappOn?: boolean;
 }): string {
   const width = options.wide ? "74rem" : "26rem";
   const verTag = options.version
@@ -210,11 +204,10 @@ export function htmlPage(options: {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${options.title}</title>
   <script>${THEME_BOOT}</script>
-  <script>fetch('/lumo-bridge/invoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'get_server_theme',args:{}})}).then(function(r){return r.ok?r.json():null}).then(function(d){var m=d&&d.mode;if(m!=='light'&&m!=='dark'&&m!=='auto')return;var t=m==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m;var prev=null;try{prev=localStorage.getItem('lumo-box-mode');}catch(e){}if(prev!==t){try{localStorage.setItem('lumo-box-mode',t);}catch(e){}document.documentElement.setAttribute('data-theme',t);}}).catch(function(){});</script>
   <style>:root { --page-width: ${width}; }${protonUiCss}${verCss}${NAV_HOST_CSS}${options.extraCss ?? ""}</style>
 </head>
 <body>
-  ${renderNavHost(options.page, options.localUi, options.webappOn ?? getWebappConfig().enabled)}
+  ${renderNavHost(options.page, options.localUi)}
   <div class="shell">
     <div class="brand">
       <a class="brand-home" href="/auth">

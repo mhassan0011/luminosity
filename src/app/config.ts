@@ -49,20 +49,6 @@ const liftServerSections = (merged: Record<string, unknown>): void => {
   }
 };
 
-/** Pre-rename migration: overrides under the legacy webapp.connectors path
- * lift into the top-level connectors section (users keep their config.yaml). */
-const liftConnectorsSection = (merged: Record<string, unknown>): void => {
-  const webapp = merged.webapp as Record<string, unknown> | undefined;
-  const legacy = webapp?.connectors as Record<string, unknown> | undefined;
-  if (legacy) {
-    merged.connectors = mergeConfigLayers(
-      legacy,
-      (merged.connectors as Record<string, unknown> | undefined) ?? {},
-    );
-    delete (webapp as Record<string, unknown>).connectors;
-  }
-};
-
 // ============================================
 // Schemas (validation only, no defaults)
 // ============================================
@@ -223,24 +209,8 @@ const authConfigSchema = z.object({
   }),
 });
 
-// Lumo web app passthrough (experimental). See src/api/routes/webapp.ts.
 export const toolPolicySchema = z.enum(["auto", "ask", "deny"]);
 export type ToolPolicy = z.infer<typeof toolPolicySchema>;
-
-const webappConfigSchema = z.object({
-  enabled: z.boolean(),
-  // Discovery-only: logs the STRUCTURE of proxied chat requests (keys,
-  // tool names, role counts) to a JSONL file — never message content.
-  wireCapture: z.boolean().optional(),
-  // Host-only in practice: changing it would tunnel the browser's Proton
-  // session to a third party. Listed in HOST_ONLY_PATHS.
-  upstream: z.string().url(),
-  schedules: z.object({
-    enabled: z.boolean(),
-    maxConcurrency: z.number().int().positive(),
-  }),
-});
-export type WebappConfig = z.infer<typeof webappConfigSchema>;
 
 /** Connector backends shared by the web app bridge AND the CLI tool loop:
  * one security surface (roots, policies, approvals) for every host that
@@ -352,7 +322,6 @@ const sharedMergedFields = {
   conversations: conversationsConfigSchema,
   pacing: pacingConfigSchema,
   compaction: compactionConfigSchema,
-  webapp: webappConfigSchema,
   connectors: connectorsConfigSchema,
   enableWebSearch: z.boolean(),
   enableImageTools: z.boolean(),
@@ -443,7 +412,6 @@ function loadMergedConfig(mode: ConfigMode): MergedConfig {
     );
 
     liftServerSections(merged as Record<string, unknown>);
-    liftConnectorsSection(merged as Record<string, unknown>);
 
     // Stage 2: apply user mode overrides for shared keys only
     for (const key of SHARED_KEYS) {
@@ -502,7 +470,6 @@ export function parseServerUserConfig(
   );
   const mergedRecord = merged as Record<string, unknown>;
   liftServerSections(mergedRecord);
-  liftConnectorsSection(mergedRecord);
   for (const key of SHARED_KEYS) {
     if (userModeConfig?.[key]) {
       merged[key] = mergeConfigLayers(merged[key], userModeConfig[key]);
@@ -607,12 +574,8 @@ export function getReasoningConfig() {
   return cfg.reasoning;
 }
 
-export function getWebappConfig(): z.infer<typeof webappConfigSchema> {
-  return getConfig().webapp;
-}
-
 /** The one connector config: top-level `connectors:` (shared by server and
- * CLI). loadMergedConfig lifts legacy `webapp.connectors` overrides into it. */
+ * CLI). */
 export function getConnectorsConfig(): ConnectorsConfig {
   return getConfig().connectors;
 }
