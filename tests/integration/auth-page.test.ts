@@ -47,18 +47,8 @@ describe("auth page", () => {
     expect(html).toContain('id="signInBtn"');
     expect(html).toContain("/auth/sign-in/start");
     expect(html).toContain("If login fails");
-    expect(html).toContain("Sidecar");
-    expect(html).toContain("--profile browser");
-    expect(html).toContain("auth browser");
-    expect(html).toContain("http://browser:9222");
-    expect(html).toContain("launch: false");
-    expect(html).toContain("rm -f browser");
-    expect(html).toContain(
-      "docker rmi $(docker images -q --filter reference='*lumo-box*browser*')",
-    );
-    expect(html).toContain("browser-data");
-    expect(html).toContain("lumo-box-browser");
-    expect(html).toContain("port 3003");
+    expect(html).toContain("The image has no browser");
+    expect(html).not.toContain("sidecar");
     expect(html).not.toContain("playwright install");
     expect(html).toContain('autocomplete="one-time-code"');
     expect(html).toContain('id="one-time-code"');

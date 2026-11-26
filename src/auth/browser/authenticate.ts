@@ -22,7 +22,7 @@ import { writeVault, configuredVault } from '../vault/index.js';
 import { resolveDataPath } from '../../app/paths.js';
 import { isContainerEnv } from '../../app/env.js';
 import { AUTH } from '../../app/const.js';
-import { resolveBrowserAuthMode, DESKTOP_CDP_DEFAULT } from '../sidecar.js';
+import { CDP } from '../../app/const.js';
 
 export interface ExtractionOptions {
     /** CDP endpoint to connect to an already-running browser (when launch is false) */
@@ -505,7 +505,7 @@ export async function extractBrowserTokens(options: ExtractionOptions): Promise<
 
     const session = launch
         ? await launchAndGetPage(userDataDir ?? resolveDataPath('sessions/browser-profile'), targetUrl, loginTimeout)
-        : await connectAndGetPage(cdpEndpoint ?? DESKTOP_CDP_DEFAULT, targetUrl, loginTimeout);
+        : await connectAndGetPage(cdpEndpoint ?? CDP.DESKTOP, targetUrl, loginTimeout);
     const { context, page } = session;
 
     try {
@@ -800,7 +800,7 @@ export async function extractBrowserTokens(options: ExtractionOptions): Promise<
  * Prompt user for CDP endpoint
  */
 async function promptForCdpEndpoint(defaultEndpoint?: string): Promise<string> {
-    const defaultValue = defaultEndpoint || DESKTOP_CDP_DEFAULT;
+    const defaultValue = defaultEndpoint || CDP.DESKTOP;
     if (!process.stdin.isTTY) {
         logger.info({ cdpEndpoint: defaultValue }, 'No TTY; using CDP endpoint default');
         return defaultValue;
@@ -824,13 +824,11 @@ async function promptForCdpEndpoint(defaultEndpoint?: string): Promise<string> {
  * @returns Extraction result
  */
 export async function runBrowserAuthentication(): Promise<ExtractionResult> {
-    const mode = resolveBrowserAuthMode(
-        {
-            launch: authConfig.browser?.launch ?? true,
-            cdpEndpoint: authConfig.browser?.cdpEndpoint ?? DESKTOP_CDP_DEFAULT,
-        },
-        isContainerEnv(),
-    );
+    // No Chrome in the container image: always attach over CDP there.
+    const mode = {
+        launch: isContainerEnv() ? false : (authConfig.browser?.launch ?? true),
+        cdpEndpoint: authConfig.browser?.cdpEndpoint || CDP.DESKTOP,
+    };
     const syncEnabled = getConversationsConfig().enableSync;
 
     const result = await extractBrowserTokens({

@@ -8,7 +8,6 @@ import {
   AUTH,
   CDP,
   ENUMS,
-  PORTS,
   TOKEN_ESTIMATE,
 } from "./const.js";
 import { LUMO_MODEL_TIERS } from "../lumo-client/model-tier.js";
@@ -208,7 +207,7 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
     id: "expertBrowser",
     title: "Browser Extract",
     parent: "expert",
-    blurb: "Chromium sidecar extraction for browser sign-in.",
+    blurb: "Local Chrome extraction for browser sign-in.",
   },
   {
     id: "expertMock",
@@ -305,7 +304,7 @@ const COPY: Record<string, FieldCopy> = {
   "auth.method": {
     label: "Sign-in method",
     hint: "login = /auth. browser and rclone are fallbacks.",
-    more: `login: Proton sign-in or password on /auth. That is the normal path.\nbrowser: extract a Chromium session (CDP sidecar). Not everyday login.\nrclone: paste an rclone Proton config. Last resort.`,
+    more: `login: Proton sign-in or password on /auth. That is the normal path.\nbrowser: extract a Chromium session (local Chrome over CDP). Not everyday login.\nrclone: paste an rclone Proton config. Last resort.`,
     choices: AUTH_METHODS,
     noDefault: true,
   },
@@ -324,7 +323,7 @@ const COPY: Record<string, FieldCopy> = {
   "auth.browser.launch": {
     label: "Launch a browser window",
     hint: "Playwright Chromium extract only. Everyday login is /auth in your own browser.",
-    more: "On a desktop with a display, leave this on. Inside Docker there is no Chrome in the lumo_box image — leave this off. After a sidecar login, lumo_box writes launch: false for you. Do not turn it back on in the container.",
+    more: "On a desktop with a display, leave this on. Inside Docker there is no Chrome in the lumo_box image — leave this off. Do not turn it back on in the container.",
   },
   "auth.browser.userDataDir": {
     label: "Browser profile directory",
@@ -332,12 +331,9 @@ const COPY: Record<string, FieldCopy> = {
   },
   "auth.browser.cdpEndpoint": {
     label: "Chrome DevTools endpoint",
-    hint: "Chrome DevTools URL when launch is off (Docker sidecar or already-running Chrome).",
-    more: `Used only when launch is false. localhost is a Chrome on the same machine (desktop). Inside Docker/Portainer the sidecar is ${CDP.DOCKER} — not localhost. After extraction, stop and remove only ${APP.BROWSER_CONTAINER_NAME}; leave lumo_box on port ${PORTS.BOX}.`,
-    examples: [
-      { label: "Example 1 — desktop Chrome", value: CDP.DESKTOP },
-      { label: "Example 2 — Docker sidecar", value: CDP.DOCKER },
-    ],
+    hint: "Chrome DevTools URL when launch is off (an already-running Chrome).",
+    more: "Used only when launch is false. localhost is a Chrome on the same machine (desktop).",
+    examples: [{ label: "Example — desktop Chrome", value: CDP.DESKTOP }],
   },
   "auth.vault.path": {
     label: "Vault file",
@@ -871,7 +867,7 @@ const PREFIX_COPY: Array<[string, FieldCopy]> = [
     "auth.browser.",
     {
       hint: "Desktop window vs already-running Chrome (CDP). Prefer /auth on Docker.",
-      more: "Prefer /auth (login) on Docker/Portainer. Browser mode is for a machine with a display, or for a sidecar whose CDP URL you set below.",
+      more: "Prefer /auth (login) on Docker/Portainer. Browser mode is for a machine with a display, or an already-running Chrome whose CDP URL you set below.",
     },
   ],
   [

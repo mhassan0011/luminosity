@@ -14,21 +14,17 @@
 
 export const APP = {
   NAME: "lumo-box",
-  CONTAINER_NAME: "lumo-box",
-  BROWSER_CONTAINER_NAME: "lumo-box-browser",
 } as const;
 
 
 /** Compose-published ports. YAML `server.port` is the runtime listen port. */
 export const PORTS = {
   BOX: 3003,
-  NOVNC: 3001,
   CDP: 9222,
 } as const;
 
 export const CDP = {
   DESKTOP: `http://localhost:${PORTS.CDP}`,
-  DOCKER: `http://browser:${PORTS.CDP}`,
 } as const;
 
 /** Prompt-token estimate (Proton does not report prompt_tokens). */

@@ -22,11 +22,6 @@ import { updateAuthConfig } from "../../auth/update-config.js";
 import { isCaptchaAuthError } from "../../auth/sync-capability.js";
 import { deleteTokenCache } from "../../auth/logout.js";
 import {
-  DESKTOP_CDP_DEFAULT,
-  DOCKER_CDP_DEFAULT,
-  SIDECAR_NEEDED_ERROR,
-} from "../../auth/sidecar.js";
-import {
   beginDesktopLogin,
   checkDesktopLogin,
   cancelDesktopLogin,
@@ -38,7 +33,7 @@ import { isLocalRequest } from "../access.js";
 import { VERSION } from "../../app/version.js";
 import { getConversationsConfig } from "../../app/config.js";
 import { clientIp, createAttemptGate } from "../attempt-limit.js";
-import { APP, AUTH, PORTS } from "../../app/const.js";
+import { AUTH } from "../../app/const.js";
 
 const allowLoginAttempt = createAttemptGate(AUTH.LOGIN_MAX_ATTEMPTS);
 
@@ -208,23 +203,8 @@ function renderAuthPage(state: {
       <p>Use <strong>Start Proton sign-in</strong>. Open the Proton page on any device, finish login, wait here.</p>
       <h3>2. Password</h3>
       <p>${AUTH.LOGIN_MAX_ATTEMPTS} attempts per ${AUTH.ATTEMPT_WINDOW_MS / 60_000} minutes. CAPTCHA: open <code>lumo.proton.me</code> on the same internet, then retry. 2028: password is locked — use Proton sign-in.</p>
-      <h3>3. Sidecar (last resort)</h3>
-      <p>This container cannot open a window (and must not try to install Chrome). Start the sidecar, log in, extract tokens, then <strong>remove only the sidecar</strong>. Leave <code>${APP.CONTAINER_NAME}</code> (port ${PORTS.BOX}) running.</p>
-      <p>From the compose directory (often <code>/opt/${APP.NAME}</code>):</p>
-      <ol>
-        <li><code>docker compose --profile browser up -d browser</code></li>
-        <li>Open <code>http://&lt;host&gt;:${PORTS.NOVNC}</code> and sign in at lumo.proton.me (CAPTCHA and security keys work)</li>
-        <li><code>docker compose run --rm -it lumo_box auth browser</code><br>CDP default is <code>${DOCKER_CDP_DEFAULT}</code>. That writes <code>auth.method: browser</code>, <code>auth.browser.launch: false</code>, and the CDP URL — do not set <code>launch: true</code> or <code>${DESKTOP_CDP_DEFAULT}</code> inside Docker.</li>
-        <li>Reload this page (the running server picks up the vault; do not restart lumo_box)</li>
-        <li>Stop and remove <em>only</em> the sidecar:
-          <br><code>docker compose --profile browser stop browser</code>
-          <br><code>docker compose --profile browser rm -f browser</code></li>
-        <li>Optional — drop the image and Chromium profile so the next start is clean:
-          <br><code>docker rmi \$(docker images -q --filter reference='*lumo-box*browser*') 2&gt;/dev/null</code>
-          <br><code>rm -rf ./browser-data</code></li>
-        <li>Check it is gone: <code>docker ps -a --filter name=${APP.BROWSER_CONTAINER_NAME}</code> (empty = gone)</li>
-      </ol>
-      <p>Portainer: start/stop/remove the container named <code>${APP.BROWSER_CONTAINER_NAME}</code> only. Console on <code>${APP.CONTAINER_NAME}</code> can run <code>lumo_box auth browser</code>. Do not stop the stack or the <code>${APP.CONTAINER_NAME}</code> container.</p>
+      <h3>3. Docker</h3>
+      <p>The image has no browser. Use <strong>Start Proton sign-in</strong> above; it works from any device.</p>
     </div>
   </details>
   </div>
@@ -535,13 +515,10 @@ export function createAuthRouter(
       }
       const message = error instanceof Error ? error.message : "Login failed";
       logger.error({ error }, "Can't log in via /auth");
-      const sidecarHint = message === SIDECAR_NEEDED_ERROR;
       res.status(401).json({
         error: isCaptchaAuthError(error)
           ? "Proton asked for a CAPTCHA. Open lumo.proton.me once from the same internet as this server, then try again."
-          : sidecarHint
-            ? SIDECAR_NEEDED_ERROR
-            : message.replace(/^Authentication failed: /i, ""),
+          : message.replace(/^Authentication failed: /i, ""),
       });
     }
   });

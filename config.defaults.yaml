@@ -1,6 +1,6 @@
 # Authentication configuration
 auth:
-  # login = /auth (Proton sign-in or password). browser = sidecar/CDP extract. rclone = paste config.
+  # login = /auth (Proton sign-in or password). browser = local Chrome/CDP extract. rclone = paste config.
   method: "login"
 
   # Encrypted vault for secure token storage (AES-256-GCM)
@@ -27,15 +27,12 @@ auth:
 
   # Browser-specific config (only used when method: browser)
   browser:
-    # lumo_box auth browser: launch a Chromium window. Docker sidecar uses launch: false + CDP.
+    # lumo_box auth browser: launch a Chromium window. With launch: false it attaches to a running Chrome over CDP.
     launch: false
     # Persistent profile for the launched window (cookies only, not a browser install)
     userDataDir: "sessions/browser-profile"
-    # Chrome DevTools Protocol endpoint when launch: false (Docker / already-running Chrome)
+    # Chrome DevTools Protocol endpoint when launch: false (already-running Chrome)
     cdpEndpoint: "http://localhost:9222"
-    # Docker/Portainer sidecar (lumo_box has no Chrome). Also set launch: false.
-    # After `lumo_box auth browser` this is written for you as http://browser:9222
-    # cdpEndpoint: "http://browser:9222"
 
   # Login-specific config (only used when method: login)
   login:

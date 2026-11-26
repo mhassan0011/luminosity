@@ -97,15 +97,14 @@ ENTRYPOINT ["sh", "-c", "\
   case \"$1\" in \
     auth)   shift; exec lumo_box auth \"$@\" ;; \
     server) shift; exec lumo_box server \"$@\" ;; \
-    update) shift; exec lumo_box update \"$@\" ;; \
     cli)    shift; exec lumo_box \"$@\" ;; \
     '')     exec lumo_box server ;; \
     *)      exec \"$@\" ;; \
   esac", "--"]
 
 # Expose API port. Inside the container, listen on every interface so the
-# published port works (the config default is 127.0.0.1). The web UI still
-# asks for the API key from anything that is not the container itself.
+# published port works (the config default is 127.0.0.1). Safe only because
+# compose publishes on 127.0.0.1 and every route needs the API key.
 ENV BOX_HOST=0.0.0.0
 EXPOSE 3003
 

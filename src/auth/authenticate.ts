@@ -4,7 +4,7 @@
  * Usage (via CLI):
  *   lumo_box auth              - Open /auth (Proton sign-in)
  *   lumo_box auth login        - Password SRP (scripts)
- *   lumo_box auth browser      - Sidecar / CDP extract
+ *   lumo_box auth browser      - Local Chrome / CDP extract
  *   lumo_box auth rclone       - Paste rclone config
  *   lumo_box auth status
  *
@@ -20,7 +20,6 @@ import { isDesktopLoginNeededError, beginDesktopLogin, checkDesktopLogin } from 
 import { AuthProvider } from './providers/index.js';
 import { printStatus, printSummary, runStatus } from './status.js';
 import { updateAuthConfig } from './update-config.js';
-import { sidecarTeardownHint } from './sidecar.js';
 import { print } from '../app/terminal.js';
 import { openInSystemBrowser } from '../app/open-url.js';
 import { getServerConfig } from '../app/config.js';
@@ -161,10 +160,6 @@ export async function runAuthCommand(argv: string[]): Promise<void> {
     printSummary(status, provider);
 
     print('\nYou can now run: lumo_box or lumo_box server');
-    if (usedCdp) {
-      print('');
-      print(sidecarTeardownHint());
-    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     logger.error({ err: error }, `Authentication failed: ${message}`);
