@@ -9,7 +9,7 @@ import { existsSync } from 'fs';
 import { getConversationsConfig, authConfig, mockConfig } from './config.js';
 import { logger } from './logger.js';
 import { resolveDataPath } from './paths.js';
-import { LumoClient } from '../lumo-client/index.js';
+import { LumoClient, type LumoBackend } from '../lumo-client/index.js';
 import {
   createAuthProvider,
   AuthManager,
@@ -31,7 +31,7 @@ export function isRecoverableAuthError(error: unknown): boolean {
 }
 
 export class Application {
-  private lumoClient?: LumoClient;
+  private lumoClient?: LumoBackend;
   private authProvider?: AuthProvider;
   private authManager?: AuthManager;
   private protonApi?: ProtonApi;
@@ -251,7 +251,7 @@ export class Application {
 
   // AppContext implementation
 
-  getLumoClient(): LumoClient {
+  getLumoClient(): LumoBackend {
     if (!this.lumoClient) {
       throw new Error('Not authenticated. Open /auth or run: lumo_box auth');
     }

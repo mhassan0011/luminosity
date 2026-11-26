@@ -31,6 +31,7 @@ import {
   type LumoModelTier,
   type LumoUsage,
   type ChatResult,
+  type LumoBackend,
   type ProtonApiError,
 } from "./types.js";
 import {
@@ -160,7 +161,7 @@ function buildAnnounceBounceInstruction(): string {
   );
 }
 
-export class LumoClient {
+export class LumoClient implements LumoBackend {
   constructor(
     private protonApi: ProtonApi,
     private defaultOptions?: Partial<LumoClientOptions>,

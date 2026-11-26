@@ -16,5 +16,6 @@ export type {
     LumoClientOptions,
     ChatResult,
     LumoUsage,
+    LumoBackend,
 } from './types.js';
 

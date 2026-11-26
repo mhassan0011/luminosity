@@ -16,7 +16,7 @@ export type {
 export { Role } from "@lumo/types-api.js";
 
 export const TOOL_RESULT_PREFIX = "[Tool Result:";
-import type { ToolName } from "@lumo/lib/lumo-api-client/core/types.js";
+import type { ToolName, Turn } from "@lumo/lib/lumo-api-client/core/types.js";
 import type { FunctionTool } from "../proton/chat-completions-body.js";
 // Local-only types
 
@@ -191,4 +191,24 @@ export interface ChatResult {
    * @internal
    */
   _nativeToolCallForBounce?: ParsedToolCall;
+}
+
+/**
+ * The upstream seam. Everything outside src/lumo-client talks to Lumo only
+ * through this interface; LumoClient is the one implementation and holds all
+ * Proton-specific wire, encryption and auth details. When Proton ships an
+ * official Lumo API, a second implementation of this interface can replace
+ * LumoClient without touching the routes, CLI or rate cap callers.
+ */
+export interface LumoBackend {
+  chat(
+    message: string,
+    onChunk?: (content: string) => void,
+    options?: LumoClientOptions,
+  ): Promise<ChatResult>;
+  chatWithHistory(
+    turns: Turn[],
+    onChunk?: (content: string) => void,
+    options?: LumoClientOptions,
+  ): Promise<ChatResult>;
 }
