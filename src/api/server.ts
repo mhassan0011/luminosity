@@ -39,7 +39,7 @@ import { createMetricsRouter } from "./routes/metrics.js";
 import type { Application } from "../app/index.js";
 import { VERSION } from "../app/version.js";
 
-function isWeakApiKey(key: string): boolean {
+export function isWeakApiKey(key: string): boolean {
   return key === "your-secret-api-key-here" || key.length < 24;
 }
 
