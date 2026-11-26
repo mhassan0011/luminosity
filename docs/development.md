@@ -186,4 +186,4 @@ A Grafana dashboard is included at [`grafana-lumo-box-dashboard.json`](../grafan
 
 ## Release
 
-There is no published image and no automated release in this fork. Build locally with `npm run build` or `docker compose up -d --build`. `release.config.js` and `scripts/publish.sh` are upstream leftovers and are unused here (untested).
+There is no published image and no automated release in this fork. Build locally with `npm run build` or `docker compose up -d --build`. CI (`.github/workflows/ci.yml`) runs the tests and a Docker build without pushing. The `semantic-release` dev dependencies are upstream leftovers, kept only so the lockfile stays unchanged.

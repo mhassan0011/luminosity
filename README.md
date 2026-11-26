@@ -13,7 +13,7 @@ A local OpenAI-compatible server for Proton Lumo (chat, tools, image generation 
 
 luminosity lets terminal tools, editors and scripts that speak the OpenAI API (pi, Zed, opencode, curl, your own code) use your own Lumo account. You sign in to Proton once. The server then turns OpenAI-style requests into calls to Lumo.
 
-It does not run code on your machine. It does not give Lumo access to your files.
+The server itself runs no code on your machine and reads none of your files. If your client passes its tools to Lumo (custom tools, on by default), Lumo can ask your client to use them; your client decides.
 
 Endpoints (all need the API key):
 
