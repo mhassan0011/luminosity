@@ -80,13 +80,6 @@ When the primary store is on (`useFallbackStore: false`) and the session has Lum
 - `findNewMessages()`: Compares incoming messages against stored messages
 - `isValidContinuation()`: Validates no branching in conversation tree
 
-### Manual save
-Call `/save [optional title]` to save stateless conversations. See [troubleshooting](#i-enabled-sync-but-my-chats-dont-appear-in-lumo).
-
-### Keep a chat local
-`/private` marks the active conversation so auto-sync and `/save` skip it. Use this when `enableSync` is on but this thread should not go to Proton.
-
-
 ### Key Components
 
 | Component | Location | Purpose |
@@ -124,7 +117,7 @@ When `enableSync: true` and the session has Lumo scope:
 3. **Throttle**: Respects 30s minimum interval
 4. **Max delay**: Forces sync after 60s
 
-The CLI runs `/save` on `/quit` when sync is initialized. The server does not flush pending auto-sync on SIGINT.
+The server does not flush pending auto-sync on SIGINT.
 
 ### Key Components
 

@@ -2,7 +2,7 @@
 
 Use `lumo-max` when you want thinking on by default. Client `tools[]` are honored unless you set `customTools.enabled: false`.
 
-Window is **256.0K** (`contextWindow` 262144) with **25.6K** reserved (`maxTokens` 26214). The Lumo app meter is not on the OpenAI facade. See [README: Context window](../README.md#context-window).
+Window is **256.0K** (`contextWindow` 262144) with **25.6K** reserved (`maxTokens` 26214). The Lumo app meter is not on the OpenAI facade. See [README: Models and context window](../README.md#models-and-context-window).
 
 Add Lumo to `models.providers` in your OpenClaw config:
 

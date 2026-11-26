@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-npm install
+npm ci
 npm run build
 ```
 
@@ -23,6 +23,8 @@ npm run dev:cli:debug        # CLI with Node inspector
 
 Hot reload uses `tsx watch`. Edit, save, done.
 
+The `dev:*:debug` scripts start the Node inspector on `0.0.0.0:9229`, which is reachable from the network and gives code execution. Do not use them on an untrusted network.
+
 To attach a debugger, open `chrome://inspect` in Chrome and add `localhost:9229`.
 
 ## Isolated dev instance
@@ -41,7 +43,7 @@ Mock is on in the example (`historyToolEcho` streams `Done read` plus args JSON)
 
 ```bash
 curl -sS http://127.0.0.1:3003/v1/chat/completions \
-  -H 'Authorization: Bearer local-dev-key' \
+  -H 'Authorization: Bearer test-only-key-not-secret-0123456789' \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "lumo",
@@ -56,7 +58,7 @@ To test against the real Lumo backend, set `test.mock.enabled: false` in `.local
 
 ### Using OpenCode as a client
 
-Any OpenAI-compatible client works against the dev server. For OpenCode specifically, point it at `http://127.0.0.1:3003/v1` with API key `local-dev-key` (see `docs/opencode.md`).
+Any OpenAI-compatible client works against the dev server. For OpenCode specifically, point it at `http://127.0.0.1:3003/v1` with the `server.apiKey` from your dev config (see `docs/opencode.md`).
 
 ## Build
 
@@ -77,7 +79,7 @@ src/
 ├── box.ts                   # Entry point (CLI, server, auth)
 ├── api/                       # OpenAI-compatible API
 │   ├── routes/                # /v1/responses, /v1/chat-completions, /v1/config (+export/import),
-│   │                          # /v1/logs, /v1/update, /v1/models, /v1/auth/*, /health, /metrics
+│   │                          # /v1/logs, /v1/models, /v1/auth/*, /health, /metrics
 │   ├── tools/                 # Custom-tool detection, streaming tool-call scanner, bounce logic
 │   └── web-ui.ts              # Shared page shell (theme, chips, toasts)
 ├── app/                       # Shared application logic
@@ -86,20 +88,16 @@ src/
 │   ├── config-editor-copy.ts  # Labels/hints/categories for /config
 │   ├── config-transfer.ts     # Config export/import snapshots
 │   ├── config-file.ts         # config.yaml read/write (comment-preserving)
-│   ├── updates.ts             # GitHub release checks + channel tracks
-│   ├── docker-update.ts       # docker.sock self-update (pull + one-shot updater)
 │   ├── log-broadcast.ts       # Redacted ring buffer feeding /v1/logs
-│   ├── commands.ts            # Slash commands (/save, /help, /logout, /update, etc.)
 │   ├── token-estimate.ts      # prompt_tokens estimation (OpenCode compaction)
 │   └── logger.ts              # Pino logger
-├── cli/                       # CLI client (interactive mode, file ops, code execution)
-│   └── local-actions/         # bash/read/edit block handlers
+├── cli/                       # CLI client (interactive chat)
 ├── auth/                      # Authentication (login, browser, rclone)
 │   ├── browser/               # CDP-based browser token extraction
 │   ├── login/                 # Go SRP binary integration
 │   ├── rclone/                # Rclone config parsing
 │   └── vault/                 # Encrypted credential storage (symlink-safe atomic writes)
-├── lumo-client/               # Bridge to Proton. Chat is U2L-encrypted by default
+├── lumo-client/               # Bridge to Proton (LumoBackend interface, rate-cap.ts). Chat is U2L-encrypted by default
 ├── mock/                      # Mock mode: simulated API responses (encryption off)
 ├── conversations/             # Store + optional Proton sync (AEAD when sync is on)
 │   ├── key-manager.ts         # User / space keys for sync
@@ -188,16 +186,4 @@ A Grafana dashboard is included at [`grafana-lumo-box-dashboard.json`](../grafan
 
 ## Release
 
-Push to `dev` or `main` runs tests, then semantic-release (tag, CHANGELOG, GitHub Release, GHCR).
-
-- `dev` → `v0.7.0-dev.N` and `…/lumo-box:dev` (pre-release)
-- `main` → `v0.7.0` and `…/lumo-box:latest`
-
-The host runs a **pinned image**, not a git branch. Copy `.env.example` to `.env` and set `BOX_IMAGE` (`:latest` / main, or `:dev`). Create `config.yaml` before the first `compose up` (Docker would otherwise create a directory at that path).
-
-Self-update uses the Docker socket on the lumo_box container (see [Updates](updates.md)). There is no standing updater.
-
-```bash
-docker pull ghcr.io/banter240/lumo-box:latest   # or :dev / :0.7.0
-docker compose up -d lumo_box
-```
+There is no published image and no automated release in this fork. Build locally with `npm run build` or `docker compose up -d --build`. `release.config.js` and `scripts/publish.sh` are upstream leftovers and are unused here (untested).

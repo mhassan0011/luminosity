@@ -2,8 +2,6 @@
 
 This document covers custom tool integration for API clients (e.g., Home Assistant, Open WebUI, OpenCode).
 
-For CLI local actions (file operations, code execution), see [local-actions.md](local-actions.md).
-
 ---
 
 ## Transport modes
