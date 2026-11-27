@@ -23,6 +23,12 @@ export const HOST_ONLY_PATHS: ReadonlySet<string> = new Set([
   "cli.log.filePath",
   "conversations.databasePath",
   "server.host",
+  // Request size, image tools, and sync (sync makes the next login store the
+  // mail keys).
+  "server.bodyLimit",
+  "server.enableImageTools",
+  "cli.enableImageTools",
+  "conversations.enableSync",
   // Hard cap on calls to Lumo: must not be liftable from the API or web UI.
   ...[
     "enabled",

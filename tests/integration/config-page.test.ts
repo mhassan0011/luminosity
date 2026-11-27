@@ -193,7 +193,7 @@ describe("config page", () => {
     expect(yaml).toContain("super-secret-key");
   });
 
-  it("resets every override except the API key", async () => {
+  it("resets every override except the API key and host-only settings", async () => {
     writeFileSync(
       join(tmpDir, "config.yaml"),
       [
@@ -217,6 +217,7 @@ describe("config page", () => {
     expect(yaml).toContain("super-secret-key");
     expect(yaml).not.toContain("9999");
     expect(yaml).not.toContain("enableWebSearch");
-    expect(yaml).not.toContain("enableSync");
+    // conversations.enableSync is host-only: reset leaves it, like the rate cap.
+    expect(yaml).toContain("enableSync: true");
   });
 });

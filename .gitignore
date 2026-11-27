@@ -28,3 +28,8 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 GROK.md
+
+# Never publish secrets or sign-in state
+*.enc
+api-key.txt
+rate-cap.json

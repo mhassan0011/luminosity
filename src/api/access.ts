@@ -8,11 +8,11 @@
  * State-changing UI requests also reject cross-site browsers (CSRF).
  */
 
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual, randomBytes } from "crypto";
 import type { Request } from "express";
 
 export const UI_SESSION_COOKIE = "lumo_box_ui";
-export const UI_SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+export const UI_SESSION_MAX_AGE_SEC = 12 * 60 * 60;
 
 const LOOPBACK_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -69,10 +69,24 @@ export function hasValidBearer(req: Request, apiKey: string): boolean {
 }
 
 /** Cookie value derived from the API key, so the key itself never sits in a cookie. */
+// New on every start, so a restart logs the browser out and an old cookie is useless.
+const UI_BOOT_SECRET = randomBytes(32);
+
 export function uiSessionToken(apiKey: string): string {
   return createHmac("sha256", apiKey)
-    .update("lumo-box ui session v1")
+    .update("lumo-box ui session v2")
+    .update(UI_BOOT_SECRET)
     .digest("base64url");
+}
+
+/**
+ * Paths the web UI uses. The UI cookie works only here; chat, responses,
+ * images, models and metrics need the Bearer key.
+ */
+const UI_PATH_PREFIXES = ["/auth", "/config", "/logs", "/health", "/v1/config", "/v1/logs", "/v1/restart", "/v1/shutdown", "/v1/auth"];
+
+export function isUiPath(path: string): boolean {
+  return UI_PATH_PREFIXES.some((p) => path === p || path.startsWith(p + "/"));
 }
 
 export function readCookie(req: Request, name: string): string | undefined {

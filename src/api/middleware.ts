@@ -6,6 +6,7 @@ import { clientIp, createAttemptGate } from "./attempt-limit.js";
 import {
   hasValidBearer,
   hasValidUiSession,
+  isUiPath,
   isCrossSiteWrite,
   isLoopbackAddress,
   isLoopbackHostname,
@@ -69,7 +70,7 @@ export function setupAuthMiddleware(apiKey: string): RequestHandler {
       return next();
     }
 
-    if (hasValidUiSession(req, apiKey)) {
+    if (isUiPath(req.path) && hasValidUiSession(req, apiKey)) {
       if (isCrossSiteWrite(req)) {
         logger.warn(
           { path: req.path, origin: req.headers.origin },

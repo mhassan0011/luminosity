@@ -120,7 +120,13 @@ export function createImagesRouter(deps: EndpointDependencies): Router {
       b64_json: string;
       revised_prompt?: string;
     }> = [];
+    // Stop calling Lumo once the client has gone away (saves the daily image budget).
+    let clientGone = false;
+    res.on("close", () => {
+      if (!res.writableEnded) clientGone = true;
+    });
     for (let i = 0; i < n; i++) {
+      if (clientGone) return;
       const outcome = await runImageTool(
         deps,
         { role: Role.User, content: body.prompt },

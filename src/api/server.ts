@@ -10,6 +10,7 @@ import {
   authConfig,
   reloadConfig,
   parseServerUserConfig,
+  mockConfig,
 } from "../app/config.js";
 import { isContainerEnv } from "../app/env.js";
 import { resolveDataPath } from "../app/paths.js";
@@ -39,8 +40,13 @@ import { createMetricsRouter } from "./routes/metrics.js";
 import type { Application } from "../app/index.js";
 import { VERSION } from "../app/version.js";
 
-export function isWeakApiKey(key: string): boolean {
-  return key === "your-secret-api-key-here" || key.length < 24;
+/** Placeholder words from the example configs and docs: such a key is public. */
+const PUBLISHED_KEY_WORDS = /your-secret|not-secret|test-only|example|changeme/i;
+
+export function isWeakApiKey(key: string, mock = false): boolean {
+  if (key === "your-secret-api-key-here" || key.length < 24) return true;
+  // The example key is fine for the offline mock server, never for real Lumo.
+  return !mock && PUBLISHED_KEY_WORDS.test(key);
 }
 
 export class APIServer {
@@ -139,9 +145,9 @@ export class APIServer {
   }
 
   async start(): Promise<void> {
-    if (isWeakApiKey(this.serverConfig.apiKey)) {
+    if (isWeakApiKey(this.serverConfig.apiKey, mockConfig.enabled)) {
       logger.error(
-        "server.apiKey is missing, the example value, or shorter than 24 characters. Generate one with:  openssl rand -base64 36   (or: node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\")  and put it in config.yaml under server.apiKey.",
+        "server.apiKey is missing, an example/test value, or shorter than 24 characters. Generate one with:  openssl rand -base64 36   (or: node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\")  and put it in config.yaml under server.apiKey.",
       );
       await new Promise<void>((resolve) => logger.flush(() => resolve()));
       process.exit(1);

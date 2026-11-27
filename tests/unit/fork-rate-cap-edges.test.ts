@@ -25,6 +25,7 @@ import {
   resetRateCap,
 } from "../../src/lumo-client/rate-cap.js";
 import { isWeakApiKey } from "../../src/api/server.js";
+import { isUiPath } from "../../src/api/access.js";
 
 const take = (image = false) => acquireCapSlot({ image });
 const T0 = new Date("2026-11-27T10:00:00Z").getTime();
@@ -112,7 +113,30 @@ describe("fork: weak API key check", () => {
     ["x".repeat(23), true],
     ["x".repeat(24), false],
     ["k3Jx9mQ2vR7tY1wZ5pL8nB4cF6hD0sAe", false],
+    ["test-only-key-not-secret-0123456789", true],
+    ["my-example-key-for-the-readme-0001", true],
   ])("isWeakApiKey(%j) is %s", (key, weak) => {
     expect(isWeakApiKey(key)).toBe(weak);
+  });
+
+  it("allows the published example key only in mock mode", () => {
+    expect(isWeakApiKey("test-only-key-not-secret-0123456789", true)).toBe(false);
+  });
+});
+
+describe("fork: UI cookie paths", () => {
+  it.each([
+    ["/config", true],
+    ["/auth/sign-in/start", true],
+    ["/v1/config/export", true],
+    ["/v1/shutdown", true],
+    ["/v1/chat/completions", false],
+    ["/v1/images/generations", false],
+    ["/v1/responses", false],
+    ["/v1/models", false],
+    ["/metrics", false],
+    ["/configs-evil", false],
+  ])("isUiPath(%j) is %s", (path, ui) => {
+    expect(isUiPath(path)).toBe(ui);
   });
 });
