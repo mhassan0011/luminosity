@@ -28,6 +28,14 @@ All changes below were made on 2026-11-27. Git history carries the full detail, 
 - The config export never contains secrets.
 - Mailbox password and PGP keys are stored in the vault only when `conversations.enableSync` is on.
 
+## Security review fixes (2026-11-27)
+
+- The web-UI cookie is derived with a per-start secret, lasts 12 hours, and is accepted only on web-UI paths. Chat, responses, images, models and metrics need the Bearer key.
+- Placeholder or test API keys (like the one in `config.local.example.yaml`) are refused unless mock mode is on.
+- `server.bodyLimit`, `enableImageTools` and `conversations.enableSync` can only be changed in `config.yaml` on the host, not from the web UI or `/v1/config`.
+- `/v1/images/generations` stops calling Lumo once the client disconnects.
+- Runtime dependencies updated for advisories: handlebars 4.7.10, zod 4.6.7, fast-copy 4.3.4. The remaining `npm audit` items are install-time only (sqlite3 -> node-gyp -> tar).
+
 ## Docker
 
 - `docker-compose.yml` publishes on `127.0.0.1` only and builds the image locally.
