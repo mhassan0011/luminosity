@@ -1,5 +1,8 @@
 # luminosity
 
+> **Obsolete since 23 December 2026. No longer maintained.**
+> Proton has released [Lumo Code](https://proton.me/lumo/code), its own terminal coding agent for Lumo ([source](https://github.com/ProtonLumo/lumo-code), [install guide](https://proton.me/support/how-to-install-lumo-code)). Use that instead. This repository stays up for reference only: no fixes, including security fixes.
+
 A local OpenAI-compatible server for Proton Lumo (chat, tools, image generation and editing). It is a hardened and trimmed fork of [lumo-box](https://github.com/banter240/lumo-box).
 
 > **Read this first**
